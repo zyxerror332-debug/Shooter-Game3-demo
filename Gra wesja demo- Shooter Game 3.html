@@ -1,0 +1,3749 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Strzelanka - Shooter Game 3</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+   <a href="https://twojastrona.pl" target="_blank"></a>
+
+    <style>
+        body {
+            margin: 0;
+            background: #111;
+            color: white;
+            font-family: 'Press Start 2P', cursive;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            flex-direction: column;
+            cursor: crosshair; /* Celownik dla strzelania */
+        }
+        canvas {
+            display: block;
+            margin: auto;
+            background: #000;
+            border: 2px solid #0f0;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.7);
+        }
+        #shop, #ui, #startMenu, #intro, #rpgTree, #gameOverScene, #winScene, #colorSelect, #mapOverlay, #pauseMenu, #craftingMenu {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px;
+            border: 2px solid #0f0;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.9);
+            text-align: center;
+            z-index: 10;
+            max-width: 80%;
+            border-radius: 10px;
+        }
+
+        h1, h2, h3 {
+            color: #0f0;
+            text-shadow: 0 0 5px rgba(0, 255, 0, 0.5);
+            margin-bottom: 20px;
+        }
+
+        button {
+            background: #0a0;
+            color: white;
+            border: 2px solid #0f0;
+            padding: 10px 20px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1em;
+            cursor: pointer;
+            margin: 5px;
+            transition: background 0.2s, border-color 0.2s, color 0.2s;
+            border-radius: 5px;
+        }
+
+        button:hover {
+            background: #0f0;
+            color: #000;
+            border-color: #fff;
+        }
+
+        button:disabled {
+            background: #444;
+            border-color: #666;
+            color: #bbb;
+            cursor: not-allowed;
+        }
+
+        .player-color-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 5px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: border 0.2s;
+        }
+        .player-color-option.selected {
+            border: 2px solid #0f0;
+            box-shadow: 0 0 10px #0f0;
+        }
+
+        #ui {
+            top: 10px;
+            left: 10px;
+            background: none;
+            border: none;
+            box-shadow: none;
+            text-align: left;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        #ui div {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 5px 10px;
+            border-radius: 5px;
+            border: 1px solid #0f0;
+        }
+
+        #soundToggleButton {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #0f0;
+            color: #0f0;
+            font-size: 1.5em;
+            width: auto;
+            padding: 10px 15px;
+            height: auto;
+            border-radius: 5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 11;
+        }
+
+        #mapOverlay {
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 300px;
+            height: 300px;
+            padding: 10px;
+        }
+        #miniMapCanvas {
+            border: 1px solid #0f0;
+            background: #000;
+            width: 100%;
+            height: 100%;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #rpgTree, #shop, #craftingMenu {
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .rpg-skill-item, .shop-item, .crafting-item {
+            margin-bottom: 20px;
+            border: 1px solid #050;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 50, 0, 0.3);
+        }
+        .rpg-skill-item h4, .shop-item .weapon-info h4, .crafting-item .item-info h4 {
+            color: #0f0;
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+        .rpg-skill-item .skill-item, .shop-item .weapon-info, .crafting-item .item-info {
+             text-align: left;
+        }
+        .shop-item.owned button, .crafting-item.owned button {
+            background-color: #555;
+            border-color: #777;
+            cursor: default;
+        }
+        .shop-item.owned button:hover, .crafting-item.owned button:hover {
+            background-color: #555;
+            border-color: #777;
+        }
+
+        #feedbackText {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 1.2em;
+            color: #0f0;
+            text-shadow: 0 0 8px black;
+            z-index: 20;
+            pointer-events: none;
+            transition: opacity 1s ease-out;
+        }
+        
+        #player-status-icons {
+            display: flex;
+            gap: 10px;
+            margin-top: 5px;
+        }
+        .status-icon {
+            width: 30px;
+            height: 30px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            border: 1px solid #0f0;
+            border-radius: 5px;
+        }
+        .status-icon.shield { background-image: url('data:image/svg+xml;charset=UTF-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%2300BFFF"><path d="M12 2L2 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-10-3zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V13H5V6.3l7-3.11v9.8z"/></svg>'); }
+        .status-icon.armor { background-image: url('data:image/svg+xml;charset=UTF-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23C0C0C0"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5L12 1zm-1 16.74V13h-4v-2h4V7.26L18.43 9.5 12 11.2V13h4v2h-4v4.74c-2.02-.69-3.83-2.13-5.09-4.04H7v-2h2.24c.26-1.04.7-2 .99-2.86H7V9h3.82c.4-1.2 1-2.27 1.81-3.2L12 5.06l1.37.64c.81.93 1.41 2 1.81 3.2H19v2h-3.24c-.29.86-.73 1.82-1.26 2.86H17v2h-2.09c-1.26 1.91-3.07 3.35-5.09 4.04z"/></svg>'); }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="intro">
+        <h1>Strzelanka - Shooter Game 3</h1>
+        <p>Witaj w Strzelance - Shooter Game 3!</p>
+        <p>Użyj klawiszy WASD do poruszania się.</p>
+        <p>Użyj myszki do celowania i strzelania (lub ataku wręcz).</p>
+        <p>Zbieraj monety, pokonuj wrogów i ulepszaj swojego bohatera.</p>
+        <p>Naciśnij 'R' aby otworzyć drzewko RPG.</p>
+        <p>Naciśnij 'O' aby otworzyć sklep.</p>
+        <p>Naciśnij 'M' aby zobaczyć mapę.</p>
+        <p>Naciśnij 'E' aby zebrać zasoby.</p>
+        <p>Naciśnij 'C' aby otworzyć menu craftingu.</p>
+        <p>Naciśnij 'H' aby użyć mikstury zdrowia.</p>
+        <p>Naciśnij 'Esc' aby wstrzymać grę.</p>
+        <p>Naciśnij 'k' aby otworzyć kantor.</p>
+        <button id="startButton">Rozpocznij grę</button>
+    </div>
+
+    <div id="colorSelect" class="hidden">
+        <h2>Wybierz kolor gracza</h2>
+        <div style="display: flex; justify-content: center; gap: 10px;">
+            <div class="player-color-option" id="chooseBlue" style="background-color: blue;"></div>
+            <div class="player-color-option" id="chooseRed" style="background-color: red;"></div>
+            <div class="player-color-option" id="chooseGreen" style="background-color: rgb(31, 100, 31);"></div>
+            <div class="player-color-option" id="choosePink" style="background-color: rgb(255, 0, 255);"></div>
+            <div class="player-color-option" id="chooseYellow" style="background-color: rgb(212, 255, 0);"></div>
+            <div class="player-color-option" id="chooseOrange" style="background-color: rgb(255, 123, 0);"></div>
+            <div class="player-color-option" id="chooseCyan" style="background-color: rgb(0, 221, 255);"></div>
+            <div class="player-color-option" id="chooseWhite" style="background-color: rgb(255, 255, 255);"></div>
+            <div class="player-color-option" id="choosePurple" style="background-color: rgb(187, 0, 255);"></div>
+        </div>
+    </div>
+
+    <div id="ui" class="hidden">
+        <div>Zdrowie: <span id="playerHealth">100</span></div>
+        <div>Wynik: <span id="gameScore">0</span></div>
+        <div>Monety: <span id="playerCoins">0</span></div>
+        <div>Broń: <span id="currentWeapon">Pistolet</span></div>
+        <div>Poziom: <span id="gameLevel">Ziemia</span></div>
+        <div>Punkty umiejętności: <span id="skillPoints">0</span></div>
+        <div id="inventoryDisplay">
+            <div>Drewno: <span id="playerWood">0</span></div>
+            <div>Kamień: <span id="playerStone">0</span></div>
+            <div>Węgiel: <span id="playerCoal">0</span></div>
+            <div>Żelazo: <span id="playerIron">0</span></div>
+            <div>Złoto: <span id="playerGold">0</span></div>
+            <div>Diamenty: <span id="playerDiamond">0</span></div>
+            <div>Kryształy: <span id="playerAngelicCrystal">0</span></div>
+            <div>Kam. Piekielny: <span id="playerHellstone">0</span></div>
+            <div>Mikstury: <span id="playerPotions">0</span></div>
+        </div>
+        <div id="player-status-icons"></div>
+        <button id="rpgTreeButton">Drzewko RPG (R)</button>
+        <button id="shopButton">Sklep (O)</button>
+        <button id="mapButton">Mapa (M)</button>
+        <button id="craftingButton">Crafting (C)</button>
+    </div>
+    
+    <button id="soundToggleButton">🔊</button>
+    <button id="openKantorDebug" style="position:fixed; right:20px; top:70px; z-index:32;">Otwórz kantor</button>
+
+    <div id="pauseMenu" class="hidden">
+        <h2>Gra wstrzymana</h2>
+        <button id="resumeButton">Wznów grę</button>
+        <button id="soundToggleButtonPause">Wyłącz dźwięk</button>
+        <button id="restartButtonPause">Restartuj grę</button>
+    </div>
+
+    <div id="rpgTree" class="hidden">
+        <h2>Drzewko RPG</h2>
+        <p>Dostępne punkty umiejętności: <span id="rpgSkillPoints">0</span></p>
+        <div id="rpgSkillsList"></div>
+        <button class="close-menu-btn">Zamknij</button>
+    </div>
+
+    <div id="shop" class="hidden">
+        <h2>Sklep</h2>
+        <p>Twoje monety: <span id="shopCoinsDisplay">0</span></p>
+        <div id="shopItemsList"></div>
+        <button class="close-menu-btn">Zamknij</button>
+    </div>
+
+    <div id="craftingMenu" class="hidden">
+        <h2>Crafting</h2>
+        <p>Twoje zasoby: Drewno: <span id="craftingWood">0</span>, Kamień: <span id="craftingStone">0</span>, Żelazo: <span id="craftingIron">0</span>, Złoto: <span id="craftingGold">0</span>, Diamenty: <span id="craftingDiamond">0</span> ...</p>
+        <div id="craftingItemsList"></div>
+        <button class="close-menu-btn">Zamknij</button>
+    </div>
+
+    <div id="exchangeMenu" class="hidden" style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:620px; max-height:80vh; overflow:auto; padding:20px; z-index:30; border-radius:10px; background:rgba(0,0,0,0.95); border:2px solid #0f0;">
+        <h2 style="margin-top:0;">Kantor</h2>
+        <p style="margin:6px 0 12px 0;">Wymieniaj zasoby na <strong>monety</strong> lub <strong>punkty umiejętności</strong>. Użyj pola ilości, a następnie Potwierdź.</p>
+        <div id="exchangeItemsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; gap:8px; align-items:center;"><button id="exchangeConfirmBtn">Potwierdź</button><button id="exchangeCancelBtn" class="close-menu-btn">Anuluj</button></div>
+            <div style="text-align:right; font-size:12px; color:#9f9;">Skrót: naciśnij 'K' aby otworzyć/zamknąć kantor</div>
+        </div>
+    </div>
+
+    <div id="mapOverlay" class="hidden">
+        <h2>Mapa</h2>
+        <canvas id="miniMapCanvas" width="300" height="300"></canvas>
+        <button class="close-menu-btn">Zamknij mapę</button>
+    </div>
+
+    <div id="gameOverScene" class="hidden">
+        <h2>Koniec gry!</h2>
+        <p>Twój wynik: <span id="finalScore">0</span></p>
+        <p>Zabici wrogowie: <span id="finalKills">0</span></p>
+        <p>Zadane obrażenia: <span id="finalDamage">0</span></p>
+        <p>Przebyty dystans: <span id="finalDistance">0</span> m</p>
+        <button id="restartButtonOver">Zagraj ponownie</button>
+    </div>
+
+    <div id="winScene" class="hidden">
+        <h2>Gratulacje! Wygrałeś!</h2>
+        <p>Twój wynik: <span id="winScore">0</span></p>
+        <p>Zabici wrogowie: <span id="winKills">0</span></p>
+        <p>Zadane obrażenia: <span id="winDamage">0</span></p>
+        <p>Przebyty dystans: <span id="winDistance">0</span> m</p>
+        <button id="playAgainButton">Zagraj ponownie</button>
+    </div>
+
+    <div id="feedbackText"></div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+    const UI = document.getElementById('ui');
+        const intro = document.getElementById('intro');
+        const gameOverScene = document.getElementById('gameOverScene');
+        const winScene = document.getElementById('winScene');
+        const rpgTree = document.getElementById('rpgTree');
+        const shop = document.getElementById('shop');
+    const mapOverlay = document.getElementById('mapOverlay');
+    const exchangeMenu = document.getElementById('exchangeMenu');
+        const colorSelect = document.getElementById('colorSelect');
+        const pauseMenu = document.getElementById('pauseMenu');
+        const craftingMenu = document.getElementById('craftingMenu');
+        const feedbackText = document.getElementById('feedbackText');
+
+    const allMenus = [intro, gameOverScene, winScene, rpgTree, shop, mapOverlay, colorSelect, pauseMenu, craftingMenu, exchangeMenu];
+
+        canvas.width = 1280;
+        canvas.height = 720;
+        // --- Sound Handling (OSTATECZNA POPRAWKA) ---
+        let soundEnabled = true;
+        // central sounds registry must exist before we call createSound
+        const sounds = {};
+        // background music: use createSound so fallbacks and errors are handled like other sounds
+        createSound('backgroundMusic', ['https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'], 0.3, true);
+        // backgroundMusic will point to the audio object if createSound registered it
+        let backgroundMusic = sounds['backgroundMusic'] ? sounds['backgroundMusic'].audio : null;
+
+
+        // Helper: map extension to MIME type for canPlayType checks
+        function mimeTypeForUrl(url) {
+            try {
+                const ext = url.split('?')[0].split('.').pop().toLowerCase();
+                if (ext === 'mp3') return 'audio/mpeg';
+                if (ext === 'ogg' || ext === 'oga') return 'audio/ogg; codecs="vorbis"';
+                if (ext === 'wav') return 'audio/wav';
+                if (ext === 'm4a' || ext === 'aac') return 'audio/mp4';
+                return '';
+            } catch (e) {
+                return '';
+            }
+        }
+
+        // Create sound with optional fallback URLs (string or array).
+        // Tries URLs in an order preferring canPlayType results, and on network/load error
+        // will try the next URL in the list.
+        function createSound(name, urlOrUrls, volume = 1.0, loop = false) {
+            const audio = new Audio();
+            audio.volume = volume;
+            audio.loop = loop;
+
+            const urls = Array.isArray(urlOrUrls) ? urlOrUrls.slice() : [urlOrUrls];
+
+            // Order urls by canPlayType: probably > maybe > unknown
+            const withPriority = urls.map(u => {
+                const mime = mimeTypeForUrl(u);
+                const can = mime ? audio.canPlayType(mime) : '';
+                return { url: u, priority: can === 'probably' ? 2 : can === 'maybe' ? 1 : 0 };
+            }).sort((a, b) => b.priority - a.priority).map(x => x.url);
+
+            let idx = 0;
+            let supported = true;
+
+            function tryLoadNext() {
+                if (idx >= withPriority.length) {
+                    // none worked
+                    supported = false;
+                    sounds[name] = { audio, supported };
+                    console.warn(`Audio resource failed for ${name}: no fallback succeeded`);
+                    return;
+                }
+                const chosen = withPriority[idx++];
+                audio.src = chosen;
+                // attempt to load; if an error occurs we'll try next in the error handler
+            }
+
+            // On error try next URL
+            audio.addEventListener('error', () => {
+                const failedUrl = audio.src;
+                // Debug-level: many hosts block hotlinking; keep as debug to avoid console spam
+                console.debug(`Audio resource failed for ${name}: ${failedUrl}`);
+                if (idx < withPriority.length) {
+                    tryLoadNext();
+                } else {
+                    supported = false;
+                    sounds[name] = { audio, supported };
+                }
+            });
+
+            // mark as supported optimistically; actual network errors will flip it
+            sounds[name] = { audio, supported };
+            // start loading first candidate
+            tryLoadNext();
+        }
+
+        // Inicjalizacja wszystkich efektów dźwiękowych
+    // Provide fallbacks (mp3) for many effects to reduce load failures across browsers
+    createSound('shoot', ['https://cdn.jsdelivr.net/gh/googlecreativelab/actionssounds/sounds/foley/gun_shot.ogg', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'], 0.1);
+    createSound('swordSwing', ['https://cdn.jsdelivr.net/gh/googlecreativelab/actionssounds/sounds/weapons/sword_swing.ogg', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'], 0.3);
+    createSound('hit', ['https://cdn.jsdelivr.net/gh/googlecreativelab/actionssounds/sounds/foley/hit_punch.ogg', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'], 0.2);
+    createSound('enemyDeath', ['https://cdn.jsdelivr.net/gh/googlecreativelab/actionssounds/sounds/foley/squeak.ogg', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'], 0.3);
+    createSound('pickup', ['https://cdn.jsdelivr.net/gh/googlecreativelab/actionssounds/sounds/foley/power_up.ogg', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'], 0.3);
+    createSound('portal', ['https://cdn.jsdelivr.net/gh/googlecreativelab/actionssounds/sounds/foley/portal.ogg', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'], 0.5);
+    createSound('coin', ['https://cdn.jsdelivr.net/gh/googlecreativelab/actionssounds/sounds/foley/coin_bag.ogg', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'], 0.3);
+    createSound('purchase', ['https://cdn.jsdelivr.net/gh/googlecreativelab/actionssounds/sounds/foley/cash_register.ogg', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'], 0.3);
+    createSound('skillUnlock', ['https://cdn.jsdelivr.net/gh/googlecreativelab/actionssounds/sounds/foley/magic_spell_chime.ogg', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'], 0.3);
+    createSound('gather', ['https://cdn.jsdelivr.net/gh/googlecreativelab/actionssounds/sounds/foley/chopping_wood.ogg', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'], 0.4);
+    createSound('craft', ['https://cdn.jsdelivr.net/gh/googlecreativelab/actionssounds/sounds/tools/hammer.ogg', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'], 0.4);
+    createSound('grenadeLaunch', ['https://cdn.jsdelivr.net/gh/googlecreativelab/actionssounds/sounds/weapons/grenade_launcher_fire.ogg', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'], 0.4);
+    createSound('laserBeamLoop', ['https://cdn.jsdelivr.net/gh/googlecreativelab/actionssounds/sounds/weapons/laser_gun_fire_loop.ogg', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'], 0.3, true);
+    createSound('flamethrowerLoop', ['https://cdn.jsdelivr.net/gh/googlecreativelab/actionssounds/sounds/weapons/flamethrower.ogg', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'], 0.4, true);
+    createSound('iceGun', ['https://cdn.jsdelivr.net/gh/googlecreativelab/actionssounds/sounds/sci_fi/ice_blast.ogg', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'], 0.3);
+    createSound('boomerang', ['https://cdn.jsdelivr.net/gh/googlecreativelab/actionssounds/sounds/weapons/throwing_star_impact.ogg', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'], 0.3);
+    createSound('minigunFireLoop', ['https://cdn.jsdelivr.net/gh/googlecreativelab/actionssounds/sounds/weapons/minigun_fire_loop.ogg', 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'], 0.2, true);
+
+        // Sprite loading disabled per user request: the game will draw projectiles via code only (no external images).
+        // If you later want to re-enable sprites, restore the spritesToLoad map and loader below.
+        const sprites = {}; // intentionally left empty
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            backgroundMusic.muted = !soundEnabled;
+            Object.values(sounds).forEach(s => {
+                if (s && s.audio) s.audio.muted = !soundEnabled;
+            });
+
+            const btn1 = document.getElementById("soundToggleButton");
+            const btn2 = document.getElementById("soundToggleButtonPause");
+            if(btn1) btn1.textContent = soundEnabled ? "🔊" : "🔇";
+            if(btn2) btn2.textContent = soundEnabled ? "Wyłącz dźwięk" : "Włącz dźwięk";
+        }
+
+        function playSound(name) {
+            const s = sounds[name];
+            if (!soundEnabled || !s || !s.supported) return;
+            try {
+                s.audio.currentTime = 0;
+                const p = s.audio.play();
+                if (p && p.catch) p.catch(e => {
+                    // Handle NotSupportedError / AbortError gracefully
+                    console.warn(`Błąd odtwarzania dźwięku "${name}":`, e && e.name ? e.name : e);
+                    s.supported = false; // disable future attempts
+                });
+            } catch (e) {
+                console.warn(`Błąd odtwarzania dźwięku "${name}":`, e && e.name ? e.name : e);
+                s.supported = false;
+            }
+        }
+
+        function startLoop(name) {
+            const s = sounds[name];
+            if (!soundEnabled || !s || !s.supported || !s.audio.loop) return;
+            if (s.audio.paused) {
+                const p = s.audio.play();
+                if (p && p.catch) p.catch(e => {
+                    console.warn(`Błąd pętli dźwiękowej "${name}":`, e && e.name ? e.name : e);
+                    s.supported = false;
+                });
+            }
+        }
+
+        function stopLoop(name) {
+            const s = sounds[name];
+            if (!s || !s.supported) return;
+            if (s.audio.loop && !s.audio.paused) {
+                s.audio.pause();
+                try { s.audio.currentTime = 0; } catch (e) { /* ignore */ }
+            }
+        }
+
+        // --- Utility Functions (DODANE/POPRAWIONE) ---
+        function randomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function distance(x1, y1, x2, y2) {
+            return Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+        }
+        
+        function clamp(num, min, max) {
+            return Math.min(Math.max(num, min), max);
+        }
+
+        // POPRAWKA ŚCIAN: Sprawdza, czy można zamienić pole na ścianę (tylko PUSTE pola)
+        function isSafeToWall(map, y, x) { 
+            // Sprawdzenie granic mapy 
+            if (y < 0 || y >= MAP_HEIGHT_TILES || x < 0 || x >= MAP_WIDTH_TILES) { 
+                return false; 
+            }
+                // Zamieniamy na ścianę TYLKO puste pola (TILE_TYPE.EMPTY) 
+                return map[y][x] === TILE_TYPE.EMPTY; 
+        }
+        // Safe portal placement: ensure a portal rectangle fits fully on FLOOR tiles inside a room
+        function placePortals(levelName, levelMap, rooms, portalsList) {
+            if (rooms.length < 2) return;
+            const availableRooms = [...rooms];
+            availableRooms.shift();
+            const portalWidth = TILE_SIZE * 2;
+            const portalHeight = TILE_SIZE * 2;
+
+            if (levelName === LEVEL_NAMES.EARTH) {
+                if (availableRooms.length > 0) placeSinglePortalSafe(availableRooms.splice(Math.floor(Math.random() * availableRooms.length), 1)[0], levelMap, portalsList, LEVEL_NAMES.HEAVEN, TILE_TYPE.PORTAL_HEAVEN, portalWidth, portalHeight);
+                if (availableRooms.length > 0) placeSinglePortalSafe(availableRooms.splice(Math.floor(Math.random() * availableRooms.length), 1)[0], levelMap, portalsList, LEVEL_NAMES.HELL, TILE_TYPE.PORTAL_HELL, portalWidth, portalHeight);
+                if (availableRooms.length > 0) placeSinglePortalSafe(availableRooms.splice(Math.floor(Math.random() * availableRooms.length), 1)[0], levelMap, portalsList, LEVEL_NAMES.CAVE, TILE_TYPE.PORTAL_CAVE, portalWidth, portalHeight);
+            } else if (levelName === LEVEL_NAMES.HEAVEN || levelName === LEVEL_NAMES.HELL || levelName === LEVEL_NAMES.CAVE) {
+                placeSinglePortalSafe(availableRooms[Math.floor(Math.random() * availableRooms.length)], levelMap, portalsList, LEVEL_NAMES.EARTH, TILE_TYPE.PORTAL_EARTH, portalWidth, portalHeight);
+            }
+        }
+            // Legacy compact portal placement removed. Delegate to the safe implementations
+            // to ensure portals only appear on FLOOR tiles and never overlap walls.
+            function placePortals(levelName, levelMap, rooms, portalsList) {
+                // Backwards-compatible wrapper: delegate to the safer portal placement routine
+                placePortalsSafe(levelName, levelMap, rooms, portalsList);
+            }
+
+            // Ensure any direct calls to placeSinglePortal go through the safe checker
+            function placeSinglePortal(room, map, portalsList, destinationLevel, portalType, portalWidth, portalHeight) {
+                placeSinglePortalSafe(room, map, portalsList, destinationLevel, portalType, portalWidth, portalHeight);
+            }
+
+        function placeSinglePortalSafe(room, map, portalsList, destinationLevel, portalType, portalWidth, portalHeight) {
+            let placed = false;
+            let attempts = 0;
+            const pw = Math.max(1, Math.floor(portalWidth / TILE_SIZE));
+            const ph = Math.max(1, Math.floor(portalHeight / TILE_SIZE));
+
+            while (!placed && attempts < 200) {
+                // choose a candidate top-left tile inside the room (leave 1-tile margin)
+                const maxXOffset = Math.max(1, room.width - pw);
+                const maxYOffset = Math.max(1, room.height - ph);
+                const tileX = room.x + Math.floor(1 + Math.floor(Math.random() * maxXOffset));
+                const tileY = room.y + Math.floor(1 + Math.floor(Math.random() * maxYOffset));
+
+                // Ensure portal rectangle fits inside the room
+                if (tileX + pw - 1 >= room.x + room.width || tileY + ph - 1 >= room.y + room.height) { attempts++; continue; }
+
+                // Check that every tile in the portal rectangle is FLOOR (no walls)
+                let ok = true;
+                for (let yy = 0; yy < ph; yy++) {
+                    for (let xx = 0; xx < pw; xx++) {
+                        const tx = tileX + xx;
+                        const ty = tileY + yy;
+                        if (!map[ty] || map[ty][tx] !== TILE_TYPE.FLOOR) { ok = false; break; }
+                    }
+                    if (!ok) break;
+                }
+
+                if (ok) {
+                    const portalX = tileX * TILE_SIZE;
+                    const portalY = tileY * TILE_SIZE;
+
+                    // Debug: snapshot map tiles before placing portal
+                    try {
+                        const before = [];
+                        for (let yy = -1; yy < ph + 1; yy++) {
+                            const row = [];
+                            for (let xx = -1; xx < pw + 1; xx++) {
+                                const tx = tileX + xx;
+                                const ty = tileY + yy;
+                                row.push((map[ty] && map[ty][tx] !== undefined) ? map[ty][tx] : null);
+                            }
+                            before.push(row);
+                        }
+                        console.log('Placing portal - BEFORE', { destinationLevel, portalType, room: { x: room.x, y: room.y, width: room.width, height: room.height }, tileX, tileY, pw, ph, before });
+                    } catch (e) { console.warn('portal before-snapshot failed', e); }
+
+                    portalsList.push(new Portal(portalX, portalY, portalWidth, portalHeight, portalType, destinationLevel));
+
+                    // Visual feedback: small particle burst on portal placement
+                    try {
+                        const color = (portalType === TILE_TYPE.PORTAL_HEAVEN) ? '#00BFFF' : (portalType === TILE_TYPE.PORTAL_HELL) ? '#FF4500' : (portalType === TILE_TYPE.PORTAL_CAVE) ? '#8A2BE2' : '#228B22';
+                        for (let p = 0; p < 12; p++) {
+                            const angle = Math.random() * Math.PI * 2;
+                            const speed = 1 + Math.random() * 3;
+                            particles.push(new Particle(portalX + portalWidth/2, portalY + portalHeight/2, 4 + Math.random()*4, color, 0.8 + Math.random()*0.6, angle, speed, 0.6));
+                        }
+                    } catch (e) { /* ignore particle errors */ }
+                    for (let yy = 0; yy < ph; yy++) {
+                        for (let xx = 0; xx < pw; xx++) {
+                            const tx = tileX + xx;
+                            const ty = tileY + yy;
+                            if (map[ty] && map[ty][tx] !== undefined) map[ty][tx] = portalType;
+                        }
+                    }
+
+                    // Debug: snapshot map tiles after placing portal
+                    try {
+                        const after = [];
+                        for (let yy = -1; yy < ph + 1; yy++) {
+                            const row = [];
+                            for (let xx = -1; xx < pw + 1; xx++) {
+                                const tx = tileX + xx;
+                                const ty = tileY + yy;
+                                row.push((map[ty] && map[ty][tx] !== undefined) ? map[ty][tx] : null);
+                            }
+                            after.push(row);
+                        }
+                        console.log('Placing portal - AFTER', { destinationLevel, portalType, tileX, tileY, pw, ph, after });
+                    } catch (e) { console.warn('portal after-snapshot failed', e); }
+
+                    placed = true;
+                }
+
+                attempts++;
+            }
+        }
+
+
+        // Replace any legacy/unsafe portal-placement implementations by delegating
+        // to the safe functions above. This ensures portals are only placed on FLOOR tiles
+        // inside rooms and avoids spawning on walls.
+        function placePortals(levelName, levelMap, rooms, portalsList) {
+            try {
+                placePortalsSafe(levelName, levelMap, rooms, portalsList);
+            } catch (e) {
+                console.warn('placePortalsSafe failed, falling back to conservative placement', e);
+                // Conservative fallback: attempt to place 1x1 portals in rooms on FLOOR tiles
+                if (!rooms || rooms.length < 2) return;
+                const available = rooms.slice(1);
+                for (let i = 0; i < Math.min(3, available.length); i++) {
+                    const r = available[Math.floor(Math.random() * available.length)];
+                    // find a floor tile inside r
+                    let attempts = 0;
+                    while (attempts++ < 200) {
+                        const tx = r.x + 1 + Math.floor(Math.random() * Math.max(1, r.width - 2));
+                        const ty = r.y + 1 + Math.floor(Math.random() * Math.max(1, r.height - 2));
+                        if (levelMap[ty] && levelMap[ty][tx] === TILE_TYPE.FLOOR) {
+                            const px = tx * TILE_SIZE;
+                            const py = ty * TILE_SIZE;
+                            portalsList.push(new Portal(px, py, TILE_SIZE, TILE_SIZE, TILE_TYPE.PORTAL_EARTH, LEVEL_NAMES.EARTH));
+                            levelMap[ty][tx] = TILE_TYPE.PORTAL_EARTH;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        function placeSinglePortal(room, map, portalsList, destinationLevel, portalType, portalWidth, portalHeight) {
+            try {
+                placeSinglePortalSafe(room, map, portalsList, destinationLevel, portalType, portalWidth, portalHeight);
+            } catch (e) {
+                console.warn('placeSinglePortalSafe failed, attempting conservative single-tile placement', e);
+                // try to place a single-tile portal on a floor tile inside room
+                let attempts = 0;
+                while (attempts++ < 200) {
+                    const tx = room.x + 1 + Math.floor(Math.random() * Math.max(1, room.width - 2));
+                    const ty = room.y + 1 + Math.floor(Math.random() * Math.max(1, room.height - 2));
+                    if (map[ty] && map[ty][tx] === TILE_TYPE.FLOOR) {
+                        const px = tx * TILE_SIZE;
+                        const py = ty * TILE_SIZE;
+                        portalsList.push(new Portal(px, py, TILE_SIZE, TILE_SIZE, portalType, destinationLevel));
+                        map[ty][tx] = portalType;
+                        break;
+                    }
+                }
+            }
+        }
+
+        
+        // --- Game State Variables ---
+        let player = null;
+        let companion = null;
+        let projectiles = [];
+        let particles = [];
+    let resourceEffects = [];
+        let powerUps = [];
+        let score = 0;
+        // Helper to update score in one place (adds logging and UI update)
+        function addScore(amount, reason) {
+            try {
+                amount = Number(amount) || 0;
+                score = (score || 0) + amount;
+                console.log('addScore', { amount, reason, score });
+                // ensure the scoreboard reflects changes even if player/UI aren't ready
+                try {
+                    const gs = document.getElementById('gameScore');
+                    if (gs) gs.textContent = score;
+                } catch (e) { /* ignore */ }
+                try { updateUI(); } catch (e) { console.warn('updateUI failed after addScore', e); }
+                // quick on-screen feedback when score changes
+                try { displayFeedback(`Wynik +${amount}`); } catch (e) {}
+            } catch (e) { console.warn('addScore failed', e); }
+        }
+        let gameLevel = 1;
+        let currentLevel = null;
+    let scoreLogTimer = 0; // debug: log score periodically
+        let currentRoom = null;
+        let paused = false;
+        let skillPoints = 0;
+        let lastUpdateTime = performance.now();
+        let mapGenerationAttempts = 0;
+        const MAX_MAP_GENERATION_ATTEMPTS = 5;
+
+        const TILE_SIZE = 64;
+    // Zwiększone wymiary mapy, aby dać więcej przestrzeni do poruszania
+    const MAP_WIDTH_TILES = 80; // wcześniej 50
+            // Backwards-compatible wrapper: delegate to the safer portal placement routine
+            function placePortals(levelName, levelMap, rooms, portalsList) {
+                placePortalsSafe(levelName, levelMap, rooms, portalsList);
+            }
+    const MAP_HEIGHT_TILES = 80; // wcześniej 50
+
+        // --- Input Handling ---
+        const keys = {};
+        let mouseX = 0;
+        let mouseY = 0;
+        let isMouseDown = false;
+
+document.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (e.code === 'Escape') openMenu(pauseMenu, true);
+    else if (e.code === 'KeyR') openMenu(rpgTree);
+    else if (e.code === 'KeyO') openMenu(shop);
+    else if (e.code === 'KeyM') openMenu(mapOverlay);
+    else if (e.code === 'KeyC') openMenu(craftingMenu);
+    else if (e.code === 'KeyE') {
+         if (player && !paused) player.gatherResources();
+    }
+    else if (e.code === 'KeyH') {
+        if (player && !paused) {
+            player.useHealthPotion();
+        }
+    }
+    else if (e.code === 'KeyK') {
+        // Toggle Kantor (exchange menu)
+        if (exchangeMenu) {
+            if (exchangeMenu.classList.contains('hidden')) {
+                openMenu(exchangeMenu, true);
+                updateExchangeMenu();
+            } else {
+                closeAllMenus();
+            }
+        }
+    }
+
+    if (player && !paused) {
+        const weaponSwitchMap = {
+            'Digit1': 'PISTOL', 'Digit2': 'SHOTGUN', 'Digit3': 'RIFLE',
+            'Digit4': 'RAILGUN', 'Digit5': 'SMG', 'Digit6': 'GRENADE_LAUNCHER',
+            'Digit7': 'LASER_RIFLE', 'Digit8': 'FLAMETHROWER', 'Digit9': 'ICE_GUN',
+            'Digit0': 'BOOMERANG', 'Minus': 'MINIGUN', 'Equal': 'BOW', 'Backspace': 'IRON_SWORD'
+        };
+
+        // NOWY OBIEKT DLA KLAWISZA SHIFT
+        const weaponSwitchMapShift = {
+            'Digit1': 'DIAMOND_SWORD',      // Shift + 1 = Diamentowy Miecz
+            'Digit2': 'ANGELIC_RIFLE',      // Shift + 2 = Anielski Karabin
+            'Digit3': 'HELLFIRE_LAUNCHER',  // Shift + 3 = Piekielna Wyrzutnia
+            'Digit4': 'RAILGUN',            // Shift + 4 = Railgun (jako przykład)
+            // Możesz tu dodać więcej przypisań dla Shift + 5, 6, itd.
+        };
+
+        let weaponId = null;
+
+        // Sprawdzamy, czy lewy lub prawy Shift jest wciśnięty
+        if (keys['ShiftLeft'] || keys['ShiftRight']) {
+            // Jeśli tak, używamy mapy dla Shift
+            weaponId = weaponSwitchMapShift[e.code];
+        } else {
+            // W przeciwnym razie używamy standardowej mapy
+            weaponId = weaponSwitchMap[e.code];
+        }
+
+        // Ta część pozostaje bez zmian - sprawdza, czy posiadamy daną broń
+        if (weaponId && player.weapons.some(w => w.id === weaponId)) {
+            player.switchWeapon(weaponId);
+        }
+    }
+});
+
+document.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+});
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.button === 0) {
+                isMouseDown = true;
+            }
+        });
+
+        canvas.addEventListener('mouseup', (e) => {
+            if (e.button === 0) {
+                isMouseDown = false;
+            }
+        });
+
+        // --- Camera Class ---
+        class Camera {
+            constructor(x, y, width, height, worldWidth, worldHeight) {
+                this.x = x; this.y = y; this.width = width; this.height = height; this.worldWidth = worldWidth; this.worldHeight = worldHeight;
+            }
+            update(targetX, targetY) {
+                this.x = targetX - this.width / 2; this.y = targetY - this.height / 2;
+                this.x = clamp(this.x, 0, this.worldWidth - this.width); this.y = clamp(this.y, 0, this.worldHeight - this.height);
+            }
+        }
+        let camera = new Camera(0, 0, canvas.width, canvas.height, MAP_WIDTH_TILES * TILE_SIZE, MAP_HEIGHT_TILES * TILE_SIZE);
+
+                // Helper: ensure spawn is clamped inside map bounds (in pixels)
+                function clampSpawnToMap(x, y) {
+                    const minX = TILE_SIZE / 2;
+                    const minY = TILE_SIZE / 2;
+                    const maxX = MAP_WIDTH_TILES * TILE_SIZE - TILE_SIZE / 2;
+                    const maxY = MAP_HEIGHT_TILES * TILE_SIZE - TILE_SIZE / 2;
+                    return { x: clamp(x, minX, maxX), y: clamp(y, minY, maxY) };
+                }
+
+
+        // --- Map & Room Generation ---
+        const TILE_TYPE = { EMPTY: 0, FLOOR: 1, WALL: 2, SPAWN: 3, DOOR: 4, PORTAL_HEAVEN: 5, PORTAL_HELL: 6, PORTAL_EARTH: 7, TREE: 8, STONE_ORE: 9, COAL_ORE: 10, PORTAL_CAVE: 11, IRON_ORE: 12, GOLD_ORE: 13, DIAMOND_ORE: 14, ANGELIC_CRYSTAL_ORE: 15, HELLSTONE_ORE: 16 };
+        
+        class Room {
+            constructor(x, y, width, height) { this.x = x; this.y = y; this.width = width; this.height = height; this.enemiesInRoom = []; this.cleared = false; }
+            getCenterX() { return this.x + this.width / 2; }
+            getCenterY() { return this.y + this.height / 2; }
+            contains(px, py) { return px >= this.x && px < this.x + this.width && py >= this.y && py < this.y + this.height; }
+        }
+        class Portal {
+            constructor(x, y, width, height, type, destinationLevel) { this.x = x; this.y = y; this.width = width; this.height = height; this.type = type; this.destinationLevel = destinationLevel; }
+            draw() {
+                ctx.save(); ctx.translate(-camera.x, -camera.y);
+                let color;
+                if (this.type === TILE_TYPE.PORTAL_HEAVEN) color = '#00BFFF'; else if (this.type === TILE_TYPE.PORTAL_HELL) color = '#FF4500'; else if (this.type === TILE_TYPE.PORTAL_EARTH) color = '#228B22'; else if (this.type === TILE_TYPE.PORTAL_CAVE) color = '#8A2BE2'; else color = 'gray';
+                ctx.fillStyle = color; ctx.fillRect(this.x, this.y, this.width, this.height);
+                ctx.strokeStyle = 'white'; ctx.lineWidth = 2; ctx.strokeRect(this.x, this.y, this.width, this.height);
+                ctx.font = '12px "Press Start 2P"'; ctx.fillStyle = 'white'; ctx.textAlign = 'center'; ctx.fillText(this.destinationLevel, this.x + this.width / 2, this.y + this.height / 2 + 5);
+                ctx.restore();
+            }
+        }
+        const LEVEL_NAMES = { EARTH: 'Ziemia', HEAVEN: 'Niebo', HELL: 'Piekło', CAVE: 'Jaskinia' };
+        const ENEMY_BASE_HEALTH = 50; const ENEMY_BASE_SPEED = 100; const ENEMY_BASE_FIRE_RATE = 1.0;
+        const LEVEL_CONFIGS = {
+            [LEVEL_NAMES.EARTH]: { floorColor: '#228B22', wallColor: '#8B4513', doorColor: '#A0522D', enemyColor: '#800000', enemyHealthMultiplier: 1.0, enemySpeedMultiplier: 1.0, maxEnemiesPerRoom: 5, baseEnemyDamage: 10, enemyTypes: [{ name: "Normal", health: 1, speed: 1, fireRate: 1, isAnimal: false }, { name: "Fast", health: 0.8, speed: 1.3, fireRate: 0.8, isAnimal: false }, { name: "Wolf", health: 0.5, speed: 1.8, fireRate: 0, isAnimal: true }, { name: "Boar", health: 1.2, speed: 0.7, fireRate: 0, isAnimal: true } ], mapRooms: 18, minRoomSize: 10, maxRoomSize: 18 },
+            [LEVEL_NAMES.HEAVEN]: { floorColor: '#ADD8E6', wallColor: '#F0FFFF', doorColor: '#E0FFFF', enemyColor: '#FFD700', enemyHealthMultiplier: 1.5, enemySpeedMultiplier: 1.2, maxEnemiesPerRoom: 7, baseEnemyDamage: 15, enemyTypes: [{ name: "Angel", health: 1.5, speed: 1.1, fireRate: 0.9 }, { name: "Seraph", health: 1.0, speed: 1.5, fireRate: 0.7 }], mapRooms: 20, minRoomSize: 12, maxRoomSize: 20 },
+            [LEVEL_NAMES.HELL]: { floorColor: '#8B0000', wallColor: '#36454F', doorColor: '#4F0000', enemyColor: '#FF0000', enemyHealthMultiplier: 2.0, enemySpeedMultiplier: 1.5, maxEnemiesPerRoom: 10, baseEnemyDamage: 20, enemyTypes: [{ name: "Demon", health: 2.0, speed: 1.3, fireRate: 1.2 }, { name: "Imp", health: 0.7, speed: 2.0, fireRate: 0.8 }], mapRooms: 24, minRoomSize: 14, maxRoomSize: 20 },
+            [LEVEL_NAMES.CAVE]: { floorColor: '#4A3B2F', wallColor: '#6B5B4F', doorColor: '#7A6B5F', enemyColor: '#800000', enemyHealthMultiplier: 1.2, enemySpeedMultiplier: 1.1, maxEnemiesPerRoom: 7, baseEnemyDamage: 12, enemyTypes: [{ name: "Bat", health: 0.7, speed: 1.5, fireRate: 0.9, isAnimal: false }, { name: "Spider", health: 1.0, speed: 1.0, fireRate: 0.7, isAnimal: false }, { name: "Golem", health: 2.5, speed: 0.5, fireRate: 1.2, isAnimal: false }], mapRooms: 22, minRoomSize: 12, maxRoomSize: 18 }
+        };
+        const mapData = {
+            [LEVEL_NAMES.EARTH]: { map: [], rooms: [], portals: [], allEnemiesDefeated: false }, [LEVEL_NAMES.HEAVEN]: { map: [], rooms: [], portals: [], allEnemiesDefeated: false }, [LEVEL_NAMES.HELL]: { map: [], rooms: [], portals: [], allEnemiesDefeated: false }, [LEVEL_NAMES.CAVE]: { map: [], rooms: [], portals: [], allEnemiesDefeated: false }
+        };
+        
+        let playerSpawnX, playerSpawnY;
+        function generateDungeonForLevel(levelName) {
+            mapGenerationAttempts++;
+
+            // Upewnij się, że w mapData istnieje wpis dla podanej nazwy poziomu (może być przekazana wartość klucza lub wartość LEVEL_NAMES)
+            if (!mapData[levelName]) {
+                mapData[levelName] = { map: [], rooms: [], portals: [], allEnemiesDefeated: false };
+            }
+            // Pobierz strukturę mapy dla tego poziomu (teraz gwarantowana)
+            const currentMapData = mapData[levelName];
+            // Zresetuj strukturę mapy przed generacją
+            currentMapData.map = [];
+            currentMapData.rooms = [];
+            currentMapData.portals = [];
+            currentMapData.allEnemiesDefeated = false;
+
+// Inicjalizacja siatki mapy jako puste pola
+for (let y = 0; y < MAP_HEIGHT_TILES; y++) {
+    currentMapData.map[y] = [];
+    for (let x = 0; x < MAP_WIDTH_TILES; x++) {
+        currentMapData.map[y][x] = TILE_TYPE.EMPTY;
+    }
+}
+
+            // ZMIANA 1: Ustalenie liczby pokoi i rozmiaru na podstawie konfiguracji poziomu (jeśli dostępna)
+            const levelCfg = LEVEL_CONFIGS[levelName] || {};
+            const numRooms = levelCfg.mapRooms ? randomInt(Math.max(8, levelCfg.mapRooms - 4), levelCfg.mapRooms) : randomInt(16, 20);
+            const minRoomSize = levelCfg.minRoomSize || 12;
+            const maxRoomSize = levelCfg.maxRoomSize || 16;
+
+            for (let i = 0; i < numRooms; i++) {
+                const newRoom = createRandomRoom(MAP_WIDTH_TILES, MAP_HEIGHT_TILES, minRoomSize, maxRoomSize);
+                if (!intersectsAnyRoom(newRoom, currentMapData.rooms, 2)) {
+                    currentMapData.rooms.push(newRoom);
+                }
+            }
+            if (currentMapData.rooms.length === 0) {
+                console.warn(`No rooms generated for level ${levelName}. Retrying...`);
+                if (mapGenerationAttempts < MAX_MAP_GENERATION_ATTEMPTS) { generateDungeonForLevel(levelName); } else { console.error(`Failed to generate map for level ${levelName} after ${MAX_MAP_GENERATION_ATTEMPTS} attempts.`); return false; }
+                return false;
+            }
+            currentMapData.rooms.forEach(room => { addRoomToMap(room, currentMapData.map); }); 
+            
+            // ZMIANA 2: Ulepszona logika łączenia pokoi (łączenie z najbliższym sąsiadem dla spójności)
+            const rooms = currentMapData.rooms;
+            if (rooms.length > 1) {
+                const unvisitedRooms = new Set(rooms.slice(1));
+                let currentRoom = rooms[0];
+
+                while (unvisitedRooms.size > 0) {
+                    let closestRoom = null;
+                    let minDistance = Infinity;
+                    for (const room of unvisitedRooms) {
+                        const dist = distance(currentRoom.getCenterX(), currentRoom.getCenterY(), room.getCenterX(), room.getCenterY());
+                        if (dist < minDistance) {
+                            minDistance = dist;
+                            closestRoom = room;
+                        }
+                    }
+                    if (closestRoom) {
+                        createCorridor(currentRoom, closestRoom, currentMapData.map);
+                        unvisitedRooms.delete(closestRoom);
+                        currentRoom = closestRoom;
+                    } else {
+                        // Jeśli nie ma najbliższego pokoju (błąd logiczny), połącz z pierwszym
+                        currentRoom = rooms[0];
+                    }
+                }
+            } 
+            // Koniec ulepszonej logiki
+            
+            // Post-process map to fix small empty "holes" left between floors/walls
+            function fixMapHoles(map) {
+                const h = MAP_HEIGHT_TILES;
+                const w = MAP_WIDTH_TILES;
+                // Run a couple of light iterations to fill single-tile gaps.
+                for (let iter = 0; iter < 2; iter++) {
+                    const toWall = [];
+                    const toFloor = [];
+                    for (let y = 1; y < h - 1; y++) {
+                        for (let x = 1; x < w - 1; x++) {
+                            if (map[y][x] !== TILE_TYPE.EMPTY) continue;
+                            let floorNeighbors = 0;
+                            if (map[y - 1][x] === TILE_TYPE.FLOOR) floorNeighbors++;
+                            if (map[y + 1][x] === TILE_TYPE.FLOOR) floorNeighbors++;
+                            if (map[y][x - 1] === TILE_TYPE.FLOOR) floorNeighbors++;
+                            if (map[y][x + 1] === TILE_TYPE.FLOOR) floorNeighbors++;
+                            // If a cell touches two or more floor tiles, it's likely a hole — fill with floor.
+                            if (floorNeighbors >= 2) {
+                                toFloor.push({ x, y });
+                            } else if (floorNeighbors === 1) {
+                                // If it touches exactly one floor tile, make it a wall so corridors/rooms are enclosed.
+                                toWall.push({ x, y });
+                            }
+                        }
+                    }
+                    toWall.forEach(p => { if (map[p.y][p.x] === TILE_TYPE.EMPTY) map[p.y][p.x] = TILE_TYPE.WALL; });
+                    toFloor.forEach(p => { if (map[p.y][p.x] === TILE_TYPE.EMPTY) map[p.y][p.x] = TILE_TYPE.FLOOR; });
+                }
+            }
+
+            fixMapHoles(currentMapData.map);
+
+            const spawnRoom = currentMapData.rooms[0]; playerSpawnX = (spawnRoom.x + Math.floor(spawnRoom.width / 2)) * TILE_SIZE; playerSpawnY = (spawnRoom.y + Math.floor(spawnRoom.height / 2)) * TILE_SIZE; currentMapData.map[Math.floor(playerSpawnY / TILE_SIZE)][Math.floor(playerSpawnX / TILE_SIZE)] = TILE_TYPE.SPAWN; placePortals(levelName, currentMapData.map, currentMapData.rooms, currentMapData.portals); 
+            // NOWOŚĆ: Rozmieszczanie nowych rud
+            if (levelName === LEVEL_NAMES.EARTH) { placeResourceTiles(currentMapData, TILE_TYPE.TREE, 50); } 
+            if (levelName === LEVEL_NAMES.CAVE) { 
+                placeResourceTiles(currentMapData, TILE_TYPE.STONE_ORE, 70, TILE_TYPE.COAL_ORE, 0.3); 
+                placeResourceTiles(currentMapData, TILE_TYPE.IRON_ORE, 50);
+                placeResourceTiles(currentMapData, TILE_TYPE.GOLD_ORE, 25);
+                placeResourceTiles(currentMapData, TILE_TYPE.DIAMOND_ORE, 15);
+            }
+            if (levelName === LEVEL_NAMES.HEAVEN) { placeResourceTiles(currentMapData, TILE_TYPE.ANGELIC_CRYSTAL_ORE, 40); }
+            if (levelName === LEVEL_NAMES.HELL) { placeResourceTiles(currentMapData, TILE_TYPE.HELLSTONE_ORE, 40); }
+            
+            return true;
+        }
+
+        function createRandomRoom(mapWidth, mapHeight, minSize, maxSize) { const width = randomInt(minSize, maxSize); const height = randomInt(minSize, maxSize); const x = randomInt(1, mapWidth - width - 1); const y = randomInt(1, mapHeight - height - 1); return new Room(x, y, width, height); }
+        function addRoomToMap(room, map) { for (let y = room.y; y < room.y + room.height; y++) { for (let x = room.x; x < room.x + room.width; x++) { if (y === room.y || y === room.y + room.height - 1 || x === room.x || x === room.x + room.width - 1) { map[y][x] = TILE_TYPE.WALL; } else { map[y][x] = TILE_TYPE.FLOOR; } } } }
+        function intersectsAnyRoom(newRoom, existingRooms, padding) { for (const room of existingRooms) { if (newRoom.x < room.x + room.width + padding && newRoom.x + newRoom.width + padding > room.x && newRoom.y < room.y + room.height + padding && newRoom.y + newRoom.height + padding > room.y) { return true; } } return false; }
+        
+        // POPRAWIONA FUNKCJA KORYTARZY: Poprawnie rysuje ściany i rogi, eliminując dziury.
+        function createCorridor(room1, room2, map) { 
+            const x1 = room1.getCenterX(); 
+            const y1 = room1.getCenterY(); 
+            const x2 = room2.getCenterX(); 
+            const y2 = room2.getCenterY(); 
+            let currentX = Math.floor(x1); 
+            let currentY = Math.floor(y1); 
+            const targetX = Math.floor(x2); 
+            const targetY = Math.floor(y2);
+            
+            let cornerX = currentX;
+            let cornerY = currentY; 
+
+            // 1. Ruch poziomy (X)
+            while (currentX !== targetX) { 
+                if (currentX < targetX) currentX++; else currentX--; 
+                
+                map[currentY][currentX] = TILE_TYPE.FLOOR; // Środek korytarza (podłoga)
+                
+                // Rysowanie ścian bocznych
+                if (isSafeToWall(map, currentY - 1, currentX)) map[currentY - 1][currentX] = TILE_TYPE.WALL;
+                if (isSafeToWall(map, currentY + 1, currentX)) map[currentY + 1][currentX] = TILE_TYPE.WALL;
+                cornerX = currentX;
+            } 
+
+            // 2. Ruch pionowy (Y)
+            while (currentY !== targetY) { 
+                if (currentY < targetY) currentY++; else currentY--; 
+                
+                map[currentY][currentX] = TILE_TYPE.FLOOR; // Środek korytarza (podłoga)
+                
+                // Rysowanie ścian bocznych
+                if (isSafeToWall(map, currentY, currentX - 1)) map[currentY][currentX - 1] = TILE_TYPE.WALL;
+                if (isSafeToWall(map, currentY, currentX + 1)) map[currentY][currentX + 1] = TILE_TYPE.WALL;
+                cornerY = currentY;
+            }
+            
+            // 3. Wypełnianie rogu (Kluczowe dla wyeliminowania dziur)
+            const cornerPointX = cornerX; 
+            const cornerPointY = cornerY; 
+            
+            // Wypełnienie przekątnych/narożników, które mogą pozostać puste na zgięciu korytarza
+            if (isSafeToWall(map, cornerPointY - 1, cornerPointX - 1)) map[cornerPointY - 1][cornerPointX - 1] = TILE_TYPE.WALL;
+            if (isSafeToWall(map, cornerPointY - 1, cornerPointX + 1)) map[cornerPointY - 1][cornerPointX + 1] = TILE_TYPE.WALL;
+            if (isSafeToWall(map, cornerPointY + 1, cornerPointX - 1)) map[cornerPointY + 1][cornerPointX - 1] = TILE_TYPE.WALL;
+            if (isSafeToWall(map, cornerPointY + 1, cornerPointX + 1)) map[cornerPointY + 1][cornerPointX + 1] = TILE_TYPE.WALL;
+        }
+
+
+        function placePortals(levelName, levelMap, rooms, portalsList) { if (rooms.length < 2) return; const availableRooms = [...rooms]; availableRooms.shift(); const portalWidth = TILE_SIZE * 2; const portalHeight = TILE_SIZE * 2; if (levelName === LEVEL_NAMES.EARTH) { if (availableRooms.length > 0) placeSinglePortal(availableRooms.splice(Math.floor(Math.random() * availableRooms.length), 1)[0], levelMap, portalsList, LEVEL_NAMES.HEAVEN, TILE_TYPE.PORTAL_HEAVEN, portalWidth, portalHeight); if (availableRooms.length > 0) placeSinglePortal(availableRooms.splice(Math.floor(Math.random() * availableRooms.length), 1)[0], levelMap, portalsList, LEVEL_NAMES.HELL, TILE_TYPE.PORTAL_HELL, portalWidth, portalHeight); if (availableRooms.length > 0) placeSinglePortal(availableRooms.splice(Math.floor(Math.random() * availableRooms.length), 1)[0], levelMap, portalsList, LEVEL_NAMES.CAVE, TILE_TYPE.PORTAL_CAVE, portalWidth, portalHeight); } else if (levelName === LEVEL_NAMES.HEAVEN || levelName === LEVEL_NAMES.HELL || levelName === LEVEL_NAMES.CAVE) { placeSinglePortal(availableRooms[Math.floor(Math.random() * availableRooms.length)], levelMap, portalsList, LEVEL_NAMES.EARTH, TILE_TYPE.PORTAL_EARTH, portalWidth, portalHeight); } } function placeSinglePortal(room, map, portalsList, destinationLevel, portalType, portalWidth, portalHeight) { let placed = false; let attempts = 0; while (!placed && attempts < 100) { const tileX = room.x + 1 + Math.floor(Math.random() * (room.width - 2)); const tileY = room.y + 1 + Math.floor(Math.random() * (room.height - 2)); const portalX = tileX * TILE_SIZE; const portalY = tileY * TILE_SIZE; if (map[tileY] && map[tileY][tileX] === TILE_TYPE.FLOOR) { portalsList.push(new Portal(portalX, portalY, portalWidth, portalHeight, portalType, destinationLevel)); for (let yOffset = 0; yOffset < portalHeight / TILE_SIZE; yOffset++) { for (let xOffset = 0; xOffset < portalWidth / TILE_SIZE; xOffset++) { if (map[tileY + yOffset] && map[tileY + yOffset][tileX + xOffset] !== undefined) { map[tileY + yOffset][tileX + xOffset] = portalType; } } } placed = true; } attempts++; } } function placeResourceTiles(currentMapData, type1, count, type2 = null, type2Chance = 0) { for (let i = 0; i < count; i++) { let placed = false; let attempts = 0; while (!placed && attempts < 100) { const randX = Math.floor(Math.random() * MAP_WIDTH_TILES); const randY = Math.floor(Math.random() * MAP_HEIGHT_TILES); if (currentMapData.map[randY] && currentMapData.map[randY][randX] === TILE_TYPE.FLOOR) { currentMapData.map[randY][randX] = (type2 && Math.random() < type2Chance) ? type2 : type1; placed = true; } attempts++; } } } function populateEnemiesInRoomsForLevel(levelName, rooms) { const levelConfig = LEVEL_CONFIGS[levelName]; if (!levelConfig) return; enemies = []; rooms.forEach(room => { if (room.cleared) return; const numEnemies = randomInt(1, levelConfig.maxEnemiesPerRoom); for (let i = 0; i < numEnemies; i++) { const enemyType = levelConfig.enemyTypes[randomInt(0, levelConfig.enemyTypes.length - 1)]; let enemyX, enemyY; let placed = false; let attempts = 0; while (!placed && attempts < 50) { enemyX = randomInt(room.x + 1, room.x + room.width - 2) * TILE_SIZE + TILE_SIZE / 2; enemyY = randomInt(room.y + 1, room.y + room.height - 2) * TILE_SIZE + TILE_SIZE / 2; const tileType = mapData[levelName].map[Math.floor(enemyY / TILE_SIZE)][Math.floor(enemyX / TILE_SIZE)]; if (tileType === TILE_TYPE.FLOOR || tileType === TILE_TYPE.SPAWN) { placed = true; } attempts++; } if (placed) { const enemy = new Enemy( enemyX, enemyY, 30, 30, levelConfig.enemyColor, ENEMY_BASE_HEALTH * gameLevel * levelConfig.enemyHealthMultiplier * enemyType.health, (ENEMY_BASE_SPEED + (gameLevel * 5)) * levelConfig.enemySpeedMultiplier * enemyType.speed, levelConfig.baseEnemyDamage, ENEMY_BASE_FIRE_RATE / enemyType.fireRate, enemyType.name, enemyType.isAnimal || false ); room.enemiesInRoom.push(enemy); enemies.push(enemy); } } }); }
+        
+        function clearRoom(room) { 
+            room.cleared = true;
+            player.addSkillPoints(1);
+            displayFeedback(`Oczyszczono pokój! +1 Punkt Umiejętności!`);
+            try {
+                const currentMapData = mapData[currentLevel];
+                if (currentMapData && currentMapData.rooms && currentMapData.rooms.every(r => r.cleared)) {
+                    currentMapData.allEnemiesDefeated = true;
+                    console.debug('All rooms cleared for level:', currentLevel);
+                }
+            } catch (err) {
+                console.warn('Error while checking level cleared in clearRoom:', err);
+            }
+        }
+
+        // --- Game Logic ---
+        function checkCollisions(entity, dx, dy) {
+            const newX = entity.x + dx;
+            const newY = entity.y + dy;
+            const halfSize = entity.width / 2;
+
+            const map = mapData[currentLevel].map;
+
+            const checkTile = (x, y) => {
+                const tileX = Math.floor(x / TILE_SIZE);
+                const tileY = Math.floor(y / TILE_SIZE);
+
+                if (tileX < 0 || tileX >= MAP_WIDTH_TILES || tileY < 0 || tileY >= MAP_HEIGHT_TILES) {
+                    return TILE_TYPE.WALL; // Traktuj krawędzie mapy jako ścianę
+                }
+                return map[tileY][tileX];
+            };
+
+            // Sprawdzenie 4 narożników bounding boxa
+            const corners = [
+                { x: newX - halfSize, y: newY - halfSize }, // Lewy górny
+                { x: newX + halfSize, y: newY - halfSize }, // Prawy górny
+                { x: newX - halfSize, y: newY + halfSize }, // Lewy dolny
+                { x: newX + halfSize, y: newY + halfSize }  // Prawy dolny
+            ];
+
+            for (const corner of corners) {
+                const tileType = checkTile(corner.x, corner.y);
+                if (tileType === TILE_TYPE.WALL || tileType === TILE_TYPE.DOOR) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function checkResourceCollision(entity) {
+            const tileX = Math.floor(entity.x / TILE_SIZE);
+            const tileY = Math.floor(entity.y / TILE_SIZE);
+            const map = mapData[currentLevel].map;
+
+            if (map[tileY] && map[tileY][tileX]) {
+                const tileType = map[tileY][tileX];
+                if (tileType >= TILE_TYPE.TREE && tileType <= TILE_TYPE.HELLSTONE_ORE) {
+                    return { x: tileX, y: tileY, type: tileType };
+                }
+            }
+            return null;
+        }
+
+        function isWallTile(tileType) {
+            return tileType === TILE_TYPE.WALL || tileType === TILE_TYPE.DOOR;
+        }
+
+        function drawMap() {
+            const map = mapData[currentLevel].map;
+            const levelConfig = LEVEL_CONFIGS[currentLevel];
+
+            for (let y = 0; y < MAP_HEIGHT_TILES; y++) {
+                for (let x = 0; x < MAP_WIDTH_TILES; x++) {
+                    const tileType = map[y][x];
+                    const screenX = x * TILE_SIZE - camera.x;
+                    const screenY = y * TILE_SIZE - camera.y;
+
+                    // Ograniczenie rysowania tylko do widocznego obszaru + margines
+                    if (screenX < -TILE_SIZE || screenX > canvas.width || screenY < -TILE_SIZE || screenY > canvas.height) {
+                        continue;
+                    }
+
+                    if (tileType === TILE_TYPE.EMPTY) {
+                        ctx.fillStyle = '#000';
+                    } else if (isWallTile(tileType)) {
+                        ctx.fillStyle = levelConfig.wallColor;
+                    } else if (tileType === TILE_TYPE.FLOOR || tileType === TILE_TYPE.SPAWN) {
+                        ctx.fillStyle = levelConfig.floorColor;
+                    } else if (tileType === TILE_TYPE.TREE) {
+                         // Rysowanie Podłoża dla zasobów
+                        ctx.fillStyle = levelConfig.floorColor;
+                        ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+                        ctx.fillStyle = '#4CAF50'; // Kolor drewna/drzewa
+                        ctx.fillRect(screenX + 10, screenY + 10, TILE_SIZE - 20, TILE_SIZE - 20);
+                        ctx.fillStyle = '#8B4513'; // Pieniek
+                        ctx.fillRect(screenX + TILE_SIZE/2 - 5, screenY + TILE_SIZE/2 - 5, 10, 10);
+                        continue;
+                    } else if (tileType === TILE_TYPE.STONE_ORE) {
+                        ctx.fillStyle = levelConfig.floorColor;
+                        ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+                        ctx.fillStyle = '#A9A9A9'; // Kolor kamienia
+                        ctx.fillRect(screenX + 5, screenY + 5, TILE_SIZE - 10, TILE_SIZE - 10);
+                        continue;
+                    } else if (tileType === TILE_TYPE.COAL_ORE) {
+                        ctx.fillStyle = levelConfig.floorColor;
+                        ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+                        ctx.fillStyle = '#222222'; // Kolor węgla
+                        ctx.fillRect(screenX + 5, screenY + 5, TILE_SIZE - 10, TILE_SIZE - 10);
+                        continue;
+                    } else if (tileType === TILE_TYPE.IRON_ORE) {
+                        ctx.fillStyle = levelConfig.floorColor;
+                        ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+                        ctx.fillStyle = '#C0C0C0'; // Kolor żelaza
+                        ctx.fillRect(screenX + 5, screenY + 5, TILE_SIZE - 10, TILE_SIZE - 10);
+                        continue;
+                    } else if (tileType === TILE_TYPE.GOLD_ORE) {
+                        ctx.fillStyle = levelConfig.floorColor;
+                        ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+                        ctx.fillStyle = '#FFD700'; // Kolor złota
+                        ctx.fillRect(screenX + 5, screenY + 5, TILE_SIZE - 10, TILE_SIZE - 10);
+                        continue;
+                    } else if (tileType === TILE_TYPE.DIAMOND_ORE) {
+                        ctx.fillStyle = levelConfig.floorColor;
+                        ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+                        ctx.fillStyle = '#00BFFF'; // Kolor diamentu
+                        ctx.fillRect(screenX + 5, screenY + 5, TILE_SIZE - 10, TILE_SIZE - 10);
+                        continue;
+                    } else if (tileType === TILE_TYPE.ANGELIC_CRYSTAL_ORE) {
+                        ctx.fillStyle = levelConfig.floorColor;
+                        ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+                        ctx.fillStyle = '#FFC0CB'; // Kolor kryształu anielskiego
+                        ctx.fillRect(screenX + 5, screenY + 5, TILE_SIZE - 10, TILE_SIZE - 10);
+                        continue;
+                    } else if (tileType === TILE_TYPE.HELLSTONE_ORE) {
+                        ctx.fillStyle = levelConfig.floorColor;
+                        ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+                        ctx.fillStyle = '#750c0c'; // Kolor kamienia piekielnego
+                        ctx.fillRect(screenX + 5, screenY + 5, TILE_SIZE - 10, TILE_SIZE - 10);
+                        continue;
+                    } else {
+                        // Portal
+                        ctx.fillStyle = levelConfig.floorColor; // Podłoga pod portalem
+                    }
+                    
+                    ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+                }
+            }
+            
+            // Rysowanie portali jako oddzielne obiekty na wierzchu podłogi
+            mapData[currentLevel].portals.forEach(p => p.draw());
+        }
+
+        // --- MiniMap Drawing ---
+        const miniMapCanvas = document.getElementById('miniMapCanvas');
+        const miniMapCtx = miniMapCanvas.getContext('2d');
+        const MINI_MAP_SIZE = 300;
+        miniMapCanvas.width = MINI_MAP_SIZE;
+        miniMapCanvas.height = MINI_MAP_SIZE;
+
+        function drawMiniMap() {
+            if (mapOverlay.classList.contains('hidden')) return;
+
+            const map = mapData[currentLevel].map;
+            const tileMapWidth = MAP_WIDTH_TILES;
+            const tileMapHeight = MAP_HEIGHT_TILES;
+            
+            miniMapCtx.fillStyle = '#000';
+            miniMapCtx.fillRect(0, 0, MINI_MAP_SIZE, MINI_MAP_SIZE);
+
+            const scaleX = MINI_MAP_SIZE / tileMapWidth;
+            const scaleY = MINI_MAP_SIZE / tileMapHeight;
+
+            for (let y = 0; y < tileMapHeight; y++) {
+                for (let x = 0; x < tileMapWidth; x++) {
+                    const tileType = map[y][x];
+                    let color = 'rgba(0,0,0,0)'; // Transparent
+
+                    if (tileType === TILE_TYPE.WALL) {
+                        color = '#444'; // Ściana
+                    } else if (tileType === TILE_TYPE.FLOOR || tileType === TILE_TYPE.SPAWN) {
+                        color = '#333'; // Podłoga
+                    } else if (tileType >= TILE_TYPE.PORTAL_HEAVEN && tileType <= TILE_TYPE.PORTAL_CAVE) {
+                         color = '#00BFFF'; // Portal
+                    }
+                    // Rysowanie zasobów jako jaśniejsze kropki
+                    else if (tileType >= TILE_TYPE.TREE && tileType <= TILE_TYPE.HELLSTONE_ORE) {
+                        color = '#6B8E23'; 
+                    }
+
+                    if (color !== 'rgba(0,0,0,0)') {
+                        miniMapCtx.fillStyle = color;
+                        miniMapCtx.fillRect(x * scaleX, y * scaleY, scaleX + 1, scaleY + 1);
+                    }
+                }
+            }
+
+            // Rysowanie pozycji gracza
+            if (player) {
+                const playerX = player.x / TILE_SIZE * scaleX;
+                const playerY = player.y / TILE_SIZE * scaleY;
+                miniMapCtx.fillStyle = player.color;
+                miniMapCtx.fillRect(playerX - 2, playerY - 2, 4, 4);
+            }
+            
+            // Rysowanie wrogów
+            enemies.forEach(enemy => {
+                 const enemyX = enemy.x / TILE_SIZE * scaleX;
+                 const enemyY = enemy.y / TILE_SIZE * scaleY;
+                 miniMapCtx.fillStyle = '#FF0000';
+                 miniMapCtx.fillRect(enemyX - 1, enemyY - 1, 2, 2);
+            });
+        }
+
+
+        // --- Entity Base Class ---
+        class Entity {
+            constructor(x, y, width, height, color, maxHealth) {
+                this.x = x; this.y = y; this.width = width; this.height = height; this.color = color; this.maxHealth = maxHealth; this.health = maxHealth; this.radius = width / 2;
+                this.isDead = false;
+            }
+
+            draw() {
+                ctx.save();
+                // apply optional visual recoil offset (doesn't affect physics/collision)
+                const recoilX = (this._recoil && this._recoil.x) ? this._recoil.x : 0;
+                const recoilY = (this._recoil && this._recoil.y) ? this._recoil.y : 0;
+                ctx.translate(this.x + recoilX - camera.x, this.y + recoilY - camera.y);
+                
+                ctx.fillStyle = this.color;
+                ctx.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
+                
+                // Pasek życia
+                const healthBarWidth = this.width * 1.5;
+                const healthBarHeight = 5;
+                const healthRatio = this.health / this.maxHealth;
+
+                ctx.fillStyle = '#555';
+                ctx.fillRect(-healthBarWidth / 2, -this.height / 2 - 10, healthBarWidth, healthBarHeight);
+
+                ctx.fillStyle = healthRatio > 0.5 ? '#0f0' : healthRatio > 0.2 ? '#ff0' : '#f00';
+                ctx.fillRect(-healthBarWidth / 2, -this.height / 2 - 10, healthBarWidth * healthRatio, healthBarHeight);
+
+                ctx.restore();
+
+                // Decay recoil after drawing so it visually returns to normal
+                try {
+                    if (this._recoil && this._recoil.ttl > 0) {
+                        this._recoil.x *= 0.6;
+                        this._recoil.y *= 0.6;
+                        this._recoil.ttl -= 1;
+                    } else if (this._recoil) {
+                        this._recoil = null;
+                    }
+                } catch (e) { /* ignore */ }
+            }
+
+            takeDamage(amount) {
+                this.health -= amount;
+                if (this.health <= 0) {
+                    this.health = 0;
+                    this.isDead = true;
+                    this.onDeath();
+                }
+                playSound('hit');
+                // Efekt wizualny obrażeń
+                for(let i = 0; i < 5; i++) {
+                    particles.push(new Particle(this.x, this.y, 5, 'red', 10, Math.random() * 360, Math.random() * 5));
+                }
+            }
+            
+            onDeath() {
+                // Do nadpisania w klasach pochodnych
+            }
+        }
+
+        // --- Player Class ---
+        class Player extends Entity {
+            constructor(x, y, color) {
+                super(x, y, 40, 40, color, 100);
+                this.speed = 250;
+                this.dx = 0; this.dy = 0;
+                // apply any residual physical velocity (recoil/impulse)
+                if (!this.vx) this.vx = 0;
+                if (!this.vy) this.vy = 0;
+                this.kills = 0;
+                this.totalDamageDealt = 0;
+                this.totalDistance = 0;
+                this.coins = 0;
+                this.experience = 0;
+                this.level = 1;
+                this.expToNextLevel = 100;
+                this.skillPoints = 0;
+                this.inventory = { wood: 0, stone: 0, coal: 0, iron: 0, gold: 0, diamond: 0, angelicCrystal: 0, hellstone: 0, potions: 0 };
+
+                // Use the predefined WEAPONS objects instead of an undefined class
+                this.weapons = [WEAPONS.PISTOL];                                                                                                   
+                this.currentWeapon = this.weapons[0];
+                this.lastShotTime = 0;
+                this.bowCharge = 0; // 0..1 when charging bow
+                this.isCharging = false;
+                this.baseDamage = 10;
+                this.meleeCooldown = 0;
+                this.lastPortalUse = 0; // timestamp to prevent immediate re-teleport
+
+                // RPG Stats
+                this.stats = {
+                    healthRegen: 0,
+                    lifesteal: 0, // %
+                    armor: 0, // Zmniejszenie obrażeń o stałą wartość
+                    shield: 0, // Tarcza, która przyjmuje obrażenia zanim dotrą do zdrowia
+                    luck: 0, // Szansa na lepszy drop
+                    critChance: 0.05, // Szansa na trafienie krytyczne
+                    critDamage: 1.5, // Mnożnik obrażeń krytycznych
+                    meleeRange: 50,
+                    bulletSpeed: 1, // Mnożnik
+                    fireRate: 1, // Mnożnik
+                    damageMultiplier: 1,
+                    movementSpeed: 1, // Mnożnik
+                    potionEffectiveness: 1
+                };
+            }
+
+            // Metoda używania mikstury zdrowia
+            useHealthPotion() {
+                if (this.inventory.potions > 0 && this.health < this.maxHealth) {
+                    this.inventory.potions--;
+                    const healAmount = Math.floor(this.maxHealth * 0.3 * this.stats.potionEffectiveness);
+                    this.health = Math.min(this.maxHealth, this.health + healAmount);
+                    displayFeedback(`Użyto mikstury! +${healAmount} HP. Pozostało: ${this.inventory.potions}`);
+                    playSound('pickup');
+                    updateUI();
+                } else if (this.health >= this.maxHealth) {
+                    displayFeedback(`Twoje zdrowie jest pełne!`);
+                } else {
+                    displayFeedback(`Nie masz mikstur zdrowia!`);
+                }
+            }
+
+            // Metoda zbierania zasobów
+            gatherResources() {
+                const resourceTile = checkResourceCollision(this);
+                if (resourceTile) {
+                    const type = resourceTile.type;
+                    let resourceName;
+                    let amount = 1;
+                    let requiredTool = null;
+                    let success = true;
+
+                    if (type === TILE_TYPE.TREE) { 
+                        resourceName = 'wood'; 
+                        requiredTool = 'AXE';
+                        amount = randomInt(1, 3);
+                    } else if (type === TILE_TYPE.STONE_ORE) { 
+                        resourceName = 'stone'; 
+                        requiredTool = 'PICKAXE';
+                        amount = randomInt(1, 2);
+                    } else if (type === TILE_TYPE.COAL_ORE) { 
+                        resourceName = 'coal'; 
+                        requiredTool = 'PICKAXE';
+                    } else if (type === TILE_TYPE.IRON_ORE) { 
+                        resourceName = 'iron'; 
+                        requiredTool = 'IRON_PICKAXE'; 
+                    } else if (type === TILE_TYPE.GOLD_ORE) { 
+                        resourceName = 'gold'; 
+                        requiredTool = 'GOLD_PICKAXE'; 
+                    } else if (type === TILE_TYPE.DIAMOND_ORE) { 
+                        resourceName = 'diamond'; 
+                        requiredTool = 'DIAMOND_PICKAXE'; 
+                    } else if (type === TILE_TYPE.ANGELIC_CRYSTAL_ORE) { 
+                        resourceName = 'angelicCrystal'; 
+                        requiredTool = 'DIAMOND_PICKAXE'; 
+                    } else if (type === TILE_TYPE.HELLSTONE_ORE) { 
+                        resourceName = 'hellstone'; 
+                        requiredTool = 'DIAMOND_PICKAXE'; 
+                    } else {
+                        return;
+                    }
+
+                    // Sprawdzenie wymaganego narzędzia
+                    if (requiredTool) {
+                        // Diamond pickaxe can mine any ore
+                        const hasExactTool = this.weapons.some(w => w.id === requiredTool);
+                        const hasDiamond = this.weapons.some(w => w.id && w.id.includes('DIAMOND'));
+                        if (!hasExactTool && !hasDiamond) {
+                            displayFeedback(`Wymagane narzędzie: ${TOOLS[requiredTool].name}!`);
+                            success = false;
+                        }
+                    }
+
+                    if (success) {
+                        // Determine tool tier
+                        let toolTier = 0;
+                        const toolIds = this.weapons.map(w => w.id);
+                        if (toolIds.some(id => id.includes('PICKAXE') || id === 'AXE')) toolTier = Math.max(toolTier, 1);
+                        if (toolIds.some(id => id.includes('IRON') || id === 'GOLD_PICKAXE')) toolTier = Math.max(toolTier, 2);
+                        if (toolIds.some(id => id.includes('DIAMOND'))) toolTier = Math.max(toolTier, 3);
+                        if (toolIds.some(id => id.includes('ANGELIC') || id.includes('HELL'))) toolTier = Math.max(toolTier, 4);
+
+                        // Create progressive destruction effect which will award resources when completed
+                        resourceEffects.push(new ResourceDestroyEffect(resourceTile.x, resourceTile.y, resourceTile.type, toolTier, this));
+                        displayFeedback(`Zaczęto niszczenie zasobu...`);
+                    }
+                }
+            }
+
+
+            addExperience(exp) {
+                this.experience += exp;
+                while (this.experience >= this.expToNextLevel) {
+                    this.experience -= this.expToNextLevel;
+                    this.level++;
+                    this.maxHealth += 10;
+                    this.health = this.maxHealth;
+                    this.addSkillPoints(1);
+                    this.expToNextLevel = Math.floor(this.expToNextLevel * 1.5);
+                    displayFeedback(`Awans! Poziom ${this.level}!`);
+                    playSound('skillUnlock');
+                }
+            }
+
+            addSkillPoints(points) {
+                this.skillPoints += points;
+                updateUI();
+            }
+
+            switchWeapon(weaponId) {
+                const newWeapon = this.weapons.find(w => w.id === weaponId);
+                if (newWeapon) {
+                    this.currentWeapon = newWeapon;
+                    // Reset pętli dźwiękowej dla poprzedniej broni
+                    stopLoop('minigunFireLoop');
+                    stopLoop('laserBeamLoop');
+                    stopLoop('flamethrowerLoop');
+
+                    displayFeedback(`Zmieniono broń na: ${newWeapon.name}`);
+                    updateUI();
+                }
+            }
+
+            update(deltaTime) {
+                this.handleMovement(deltaTime);
+                this.handleRegeneration(deltaTime);
+                
+                // Modyfikacja obrażeń dla ataku wręcz
+                this.meleeCooldown = Math.max(0, this.meleeCooldown - deltaTime);
+
+                // Obsługa pętli dźwiękowych (ciągły ogień)
+                if (this.currentWeapon.type === 'CONTINOUS' && isMouseDown) {
+                    startLoop(this.currentWeapon.sound);
+                } else {
+                    stopLoop('minigunFireLoop');
+                    stopLoop('laserBeamLoop');
+                    stopLoop('flamethrowerLoop');
+                }
+
+                if (isMouseDown) {
+                    // Charging mechanic for bow
+                    if (this.currentWeapon && this.currentWeapon.type === 'BOW') {
+                        this.bowCharge = Math.min(1, this.bowCharge + deltaTime * 1.2); // ~0.8s to full
+                        this.isCharging = true;
+                        // visual charge particle in front of player
+                        const angle = Math.atan2(mouseY - (this.y - camera.y), mouseX - (this.x - camera.x));
+                        particles.push(new Particle(this.x + Math.cos(angle) * 20, this.y + Math.sin(angle) * 20, 4 + this.bowCharge * 6, 'rgba(255,200,100,0.9)', 0.12, 0, 0));
+                    } else {
+                        this.attack(deltaTime);
+                    }
+                } else {
+                    // On mouse release fire charged arrow if we were charging
+                    if (this.isCharging && this.currentWeapon && this.currentWeapon.type === 'BOW') {
+                        const angle = Math.atan2(mouseY - (this.y - camera.y), mouseX - (this.x - camera.x));
+                        if (this.currentWeapon.sound) playSound(this.currentWeapon.sound);
+                        const charge = Math.max(0.05, this.bowCharge);
+                        const baseDamage = this.currentWeapon.damage * this.stats.damageMultiplier;
+                        const damage = this.calculateDamage(baseDamage * (1 + charge * 1.6));
+                        const proj = new ArrowProjectile(this.x, this.y, angle, this.currentWeapon, damage, this, charge);
+                        proj.speed *= (1 + charge * 0.8) * this.stats.bulletSpeed;
+                        projectiles.push(proj);
+                        this.bowCharge = 0;
+                        this.isCharging = false;
+                    }
+                }
+            }
+
+            handleRegeneration(deltaTime) {
+                if (this.health < this.maxHealth) {
+                    // 1% max zdrowia na sekundę + regeneracja z RPG
+                    const baseRegen = (this.maxHealth * 0.01 + this.stats.healthRegen) * deltaTime;
+                    this.health = Math.min(this.maxHealth, this.health + baseRegen);
+                }
+            }
+
+            handleMovement(deltaTime) {
+                this.dx = 0; this.dy = 0;
+                const actualSpeed = this.speed * this.stats.movementSpeed * deltaTime;
+
+                if (keys['KeyW']) this.dy -= actualSpeed;
+                if (keys['KeyS']) this.dy += actualSpeed;
+                if (keys['KeyA']) this.dx -= actualSpeed;
+                if (keys['KeyD']) this.dx += actualSpeed;
+
+                // Normalizacja ruchu po przekątnej
+                if (this.dx !== 0 && this.dy !== 0) {
+                    const factor = actualSpeed / Math.sqrt(this.dx * this.dx + this.dy * this.dy);
+                    this.dx *= factor;
+                    this.dy *= factor;
+                }
+
+                // First apply input movement
+                let movedX = true;
+                if (!checkCollisions(this, this.dx, 0)) {
+                    this.x += this.dx;
+                } else {
+                    movedX = false;
+                }
+
+                let movedY = true;
+                if (!checkCollisions(this, 0, this.dy)) {
+                    this.y += this.dy;
+                } else {
+                    movedY = false;
+                }
+
+                // Then apply physical velocity (recoil), using small steps with collision checks
+                if (Math.abs(this.vx) > 0.01 || Math.abs(this.vy) > 0.01) {
+                    const steps = 2;
+                    for (let s=0;s<steps;s++) {
+                        const stepX = this.vx/steps;
+                        const stepY = this.vy/steps;
+                        if (!checkCollisions(this, stepX, 0)) this.x += stepX; else this.vx = 0;
+                        if (!checkCollisions(this, 0, stepY)) this.y += stepY; else this.vy = 0;
+                    }
+                    // decay physical velocity
+                    this.vx *= 0.6; this.vy *= 0.6;
+                }
+
+                if (movedX || movedY) {
+                    this.totalDistance += Math.sqrt(this.dx * this.dx + this.dy * this.dy) / TILE_SIZE;
+                }
+
+                // Aktualizacja kamery
+                camera.update(this.x, this.y);
+
+                // Sprawdzenie portalu
+                this.checkPortal();
+            }
+
+            checkPortal() {
+                const map = mapData[currentLevel].map;
+                const tileX = Math.floor(this.x / TILE_SIZE);
+                const tileY = Math.floor(this.y / TILE_SIZE);
+                
+                if (map[tileY] && map[tileY][tileX]) {
+                    const tileType = map[tileY][tileX];
+                    if (tileType >= TILE_TYPE.PORTAL_HEAVEN && tileType <= TILE_TYPE.PORTAL_CAVE) {
+                        const portal = mapData[currentLevel].portals.find(p => 
+                            tileX >= Math.floor(p.x / TILE_SIZE) && tileX < Math.ceil((p.x + p.width) / TILE_SIZE) &&
+                            tileY >= Math.floor(p.y / TILE_SIZE) && tileY < Math.ceil((p.y + p.height) / TILE_SIZE)
+                        );
+                        const now = performance.now();
+                        if (portal && now - this.lastPortalUse > 1000) {
+                            this.lastPortalUse = now;
+                            changeLevel(portal.destinationLevel);
+                        }
+                    }
+                }
+            }
+
+            attack(deltaTime) {
+                // Atak wręcz
+                if (this.currentWeapon.type === 'MELEE') {
+                    if (this.meleeCooldown <= 0) {
+                        this.meleeAttack();
+                        this.meleeCooldown = 1 / this.currentWeapon.fireRate; // Cooldown ustawiany na podstawie FireRate
+                    }
+                    return;
+                }
+
+                // Atak dystansowy/ciągły
+                const now = performance.now();
+                let actualFireRate = this.currentWeapon.fireRate * this.stats.fireRate;
+
+                if (this.currentWeapon.type === 'CONTINOUS') {
+                    // Dla broni ciągłych, atakujemy co interwał, dopóki jest wciśnięty przycisk
+                    const interval = 1000 / actualFireRate;
+                    if (now - this.lastShotTime >= interval) {
+                        this.shootProjectile();
+                        this.lastShotTime = now;
+                    }
+                } else {
+                    // Dla broni strzelających (burst fire)
+                    if (now - this.lastShotTime >= 1000 / actualFireRate) {
+                        this.shootProjectile();
+                        this.lastShotTime = now;
+                    }
+                }
+            }
+
+            meleeAttack() {
+                playSound('swordSwing');
+                const angle = Math.atan2(mouseY - (this.y - camera.y), mouseX - (this.x - camera.x));
+                const range = this.stats.meleeRange * TILE_SIZE / 64; // Skalowanie zasięgu
+                const damage = this.currentWeapon.damage * this.stats.damageMultiplier;
+
+                // Wizualizacja ataku (np. promień/łuk)
+                particles.push(new MeleeHitEffect(this.x, this.y, range, angle, 0.2));
+
+                enemies.forEach(enemy => {
+                    const dx = enemy.x - this.x;
+                    const dy = enemy.y - this.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist < range + enemy.radius) { // Zasięg uderzenia
+                        const damageDealt = this.calculateDamage(damage, true);
+                        enemy.takeDamage(damageDealt);
+                        this.applyLifesteal(damageDealt);
+                    }
+                });
+            }
+
+            shootProjectile() {
+                const weapon = this.currentWeapon;
+                const angle = Math.atan2(mouseY - (this.y - camera.y), mouseX - (this.x - camera.x));
+
+                if (weapon.sound) playSound(weapon.sound);
+
+                // Obliczanie obrażeń krytycznych
+                const baseDamage = weapon.damage * this.stats.damageMultiplier;
+                const damage = this.calculateDamage(baseDamage);
+
+                // BEAM / Railgun / Laser handling (instant hits along a line)
+                if (weapon.type === 'BEAM' || weapon.id === 'RAILGUN' || weapon.id === 'LASER_RIFLE') {
+                    const maxLen = Math.max(canvas.width, canvas.height) * 1.5;
+                    const beam = new RailBeam(this.x, this.y, angle, maxLen, damage, this, weapon.color || 'cyan');
+                    projectiles.push(beam);
+
+                    // Apply damage to enemies intersecting the beam line
+                    enemies.forEach(enemy => {
+                        if (enemy.isDead) return;
+                        // distance from enemy to beam line
+                        const vx = Math.cos(angle), vy = Math.sin(angle);
+                        const wx = enemy.x - this.x, wy = enemy.y - this.y;
+                        const projLen = wx * vx + wy * vy;
+                        if (projLen < 0 || projLen > maxLen) return;
+                        const closestX = this.x + vx * projLen;
+                        const closestY = this.y + vy * projLen;
+                        const dist = Math.hypot(enemy.x - closestX, enemy.y - closestY);
+                        if (dist < enemy.radius + 6) {
+                            enemy.takeDamage(damage);
+                            this.applyLifesteal(damage);
+                            // electric sparks
+                            particles.push(new Particle(enemy.x, enemy.y, 6, 'cyan', 0.6, 0, 0));
+                        }
+                    });
+                    return;
+                }
+
+                // Obsługa miniguna / shotgun / multi-shot
+                if (weapon.id === 'MINIGUN' || weapon.id === 'SHOTGUN' || weapon.id === 'ANGELIC_RIFLE' || weapon.id === 'HELLFIRE_LAUNCHER') {
+                    const bulletCount = (weapon.id === 'SHOTGUN') ? 6 : (weapon.id === 'MINIGUN') ? 1 : (weapon.id === 'ANGELIC_RIFLE') ? 3 : 1;
+                    const spread = (weapon.id === 'SHOTGUN') ? 0.32 : (weapon.id === 'MINIGUN') ? 0.08 : 0;
+                    
+                    for (let i = 0; i < bulletCount; i++) {
+                        const spreadAngle = angle + (Math.random() - 0.5) * spread;
+                        const proj = new Projectile(this.x, this.y, spreadAngle, weapon, damage, this);
+                        proj.speed *= this.stats.bulletSpeed;
+                        // shotgun pellets should be 'scatter'
+                        if (weapon.id === 'SHOTGUN') proj.projShape = 'scatter';
+                        // minigun should be tracer-like
+                        if (weapon.id === 'MINIGUN') proj.projShape = 'tracer';
+                        projectiles.push(proj);
+                    }
+                    // muzzle + recoil for multi-shot weapons
+                    trySpawnMuzzleAndRecoil(this, weapon, angle);
+                    return;
+                }
+
+                // Obsługa Boomeranga
+                if (weapon.id === 'BOOMERANG') {
+                    const proj = new BoomerangProjectile(this.x, this.y, angle, weapon, damage, this);
+                    proj.speed *= this.stats.bulletSpeed;
+                    projectiles.push(proj);
+                    trySpawnMuzzleAndRecoil(this, weapon, angle);
+                    return;
+                }
+
+
+                // Standardowy pojedynczy pocisk
+                const proj = new Projectile(this.x, this.y, angle, weapon, damage, this);
+                proj.speed *= this.stats.bulletSpeed;
+                projectiles.push(proj);
+                trySpawnMuzzleAndRecoil(this, weapon, angle);
+            }
+
+            calculateDamage(baseDamage, isMelee = false) {
+                let damage = baseDamage;
+                const isCrit = Math.random() < this.stats.critChance;
+                if (isCrit) {
+                    damage *= this.stats.critDamage;
+                    if (!isMelee) particles.push(new Particle(this.x, this.y, 10, 'yellow', 15, 0, 0, 0.5)); // Efekt kryta
+                }
+                return damage;
+            }
+
+            applyLifesteal(damage) {
+                const healAmount = damage * this.stats.lifesteal;
+                if (healAmount > 0) {
+                    this.health = Math.min(this.maxHealth, this.health + healAmount);
+                    // Efekt wizualny leczenia
+                    particles.push(new Particle(this.x, this.y, 8, 'green', 10, 270, 2));
+                }
+            }
+
+            takeDamage(amount) {
+                let damageTaken = amount;
+                
+                // Redukcja obrażeń przez pancerz
+                damageTaken = Math.max(1, damageTaken - this.stats.armor);
+
+                // Redukcja obrażeń przez tarczę (jeśli aktywna, statystyka shield > 0)
+                if (this.stats.shield > 0) {
+                    const shieldRemaining = this.stats.shield - damageTaken;
+                    if (shieldRemaining >= 0) {
+                        this.stats.shield = shieldRemaining;
+                        damageTaken = 0; // Całe obrażenia przyjęła tarcza
+                    } else {
+                        damageTaken -= this.stats.shield; // Pozostałe obrażenia
+                        this.stats.shield = 0; // Tarcza zniszczona
+                    }
+                }
+
+                if (damageTaken > 0) {
+                    super.takeDamage(damageTaken);
+                } else {
+                    playSound('hit'); // Nadal odtwarzamy dźwięk, nawet jeśli tarcza zablokowała wszystko
+                }
+                updateUI();
+            }
+
+            onDeath() {
+                // Wyświetlanie statystyk i ekranu końca gry
+                gameOver();
+            }
+            
+            draw() {
+                ctx.save();
+                ctx.translate(this.x - camera.x, this.y - camera.y);
+                
+                // Rysowanie tarczy (jeśli aktywna)
+                if (this.stats.shield > 0) {
+                    const shieldRadius = this.radius * 1.5;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, shieldRadius, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(0, 191, 255, ${this.stats.shield / 100})`; // Niebieska poświata
+                    ctx.fill();
+                }
+
+                // Rysowanie gracza
+                ctx.fillStyle = this.color;
+                ctx.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
+                
+                // Rysowanie kierunku (celownik)
+                const angle = Math.atan2(mouseY - (this.y - camera.y), mouseX - (this.x - camera.x));
+                const lineLength = this.width / 2 + 10;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(Math.cos(angle) * lineLength, Math.sin(angle) * lineLength);
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Rysowanie paska życia
+                const healthBarWidth = 50;
+                const healthBarHeight = 8;
+                const healthRatio = this.health / this.maxHealth;
+                const expRatio = this.experience / this.expToNextLevel;
+
+                // Health Bar
+                ctx.fillStyle = '#555';
+                ctx.fillRect(-healthBarWidth / 2, -this.height / 2 - 15, healthBarWidth, healthBarHeight);
+
+                ctx.fillStyle = healthRatio > 0.5 ? '#0f0' : healthRatio > 0.2 ? '#ff0' : '#f00';
+                ctx.fillRect(-healthBarWidth / 2, -this.height / 2 - 15, healthBarWidth * healthRatio, healthBarHeight);
+
+                // Exp Bar
+                ctx.fillStyle = '#555';
+                ctx.fillRect(-healthBarWidth / 2, -this.height / 2 - 5, healthBarWidth, healthBarHeight);
+
+                ctx.fillStyle = '#00BFFF'; // Niebieski pasek XP
+                ctx.fillRect(-healthBarWidth / 2, -this.height / 2 - 5, healthBarWidth * expRatio, healthBarHeight);
+
+                ctx.restore();
+            }
+        }
+
+        // --- Companion Class (NEW) ---
+        class Companion extends Entity {
+            constructor(x, y) {
+                super(x, y, 20, 20, 'lightblue', 50);
+                this.owner = player;
+                this.speed = 150;
+                this.damage = 5;
+                this.fireRate = 1;
+                this.range = 300;
+                this.lastShotTime = 0;
+            }
+
+            update(deltaTime) {
+                if (!this.owner || this.isDead) return;
+
+                // Śledzenie gracza
+                const followDistance = TILE_SIZE * 1.5;
+                const dx = this.owner.x - this.x;
+                const dy = this.owner.y - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                if (dist > followDistance) {
+                    const angle = Math.atan2(dy, dx);
+                    const actualSpeed = this.speed * deltaTime;
+                    this.x += Math.cos(angle) * actualSpeed;
+                    this.y += Math.sin(angle) * actualSpeed;
+                }
+
+                // Szukanie i atakowanie najbliższego wroga
+                this.findAndAttackEnemy();
+            }
+
+            findAndAttackEnemy() {
+                const now = performance.now();
+                if (now - this.lastShotTime < 1000 / this.fireRate) return;
+
+                let closestEnemy = null;
+                let minDistance = this.range * 1.5; // Używamy większej wartości, by poczatkowo znaleźć
+
+                enemies.forEach(enemy => {
+                    const dx = enemy.x - this.x;
+                    const dy = enemy.y - this.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist < minDistance) {
+                        minDistance = dist;
+                        closestEnemy = enemy;
+                    }
+                });
+
+                if (closestEnemy && minDistance < this.range) {
+                    this.shootProjectile(closestEnemy);
+                    this.lastShotTime = now;
+                }
+            }
+
+            shootProjectile(target) {
+                const dx = target.x - this.x;
+                const dy = target.y - this.y;
+                const angle = Math.atan2(dy, dx);
+                
+                // Pocisk kompana jest prostszy
+                const proj = new Projectile(this.x, this.y, angle, WEAPONS.COMPANION_LASER, this.damage, this.owner);
+                projectiles.push(proj);
+                playSound('shoot'); // Używamy standardowego dźwięku strzału
+            }
+            
+            draw() {
+                ctx.save();
+                ctx.translate(this.x - camera.x, this.y - camera.y);
+                
+                // Rysowanie Compaion'a jako małego rombu
+                ctx.beginPath();
+                ctx.moveTo(0, -this.width / 2);
+                ctx.lineTo(this.width / 2, 0);
+                ctx.lineTo(0, this.width / 2);
+                ctx.lineTo(-this.width / 2, 0);
+                ctx.closePath();
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                
+                ctx.restore();
+            }
+
+            takeDamage(amount) {
+                // Kompan nie może zostać uszkodzony/zabity
+                return;
+            }
+        }
+
+
+        // --- Enemy Class ---
+        class Enemy extends Entity {
+             constructor(x, y, width, height, color, maxHealth, speed, damage, fireRate, name, isAnimal = false) {
+                super(x, y, width, height, color, maxHealth);
+                this.speed = speed;
+                this.damage = damage;
+                this.fireRate = fireRate;
+                this.lastShotTime = 0;
+                this.range = 300;
+                this.name = name;
+                this.isAnimal = isAnimal; // Wrogowie zwierzęcy nie strzelają, tylko atakują wręcz/biegną
+                // Contact attack fields: when an enemy touches player they attack immediately
+                // and then every contactCooldown ms while remaining in contact.
+                this.lastContactAttackTime = 0; // timestamp of last contact attack
+                this.contactCooldown = 4000; // milliseconds between contact attacks
+                this.inContact = false; // whether currently touching player
+            }
+
+            update(deltaTime) {
+                if (this.isDead || !player) return;
+
+                const dx = player.x - this.x;
+                const dy = player.y - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                const angle = Math.atan2(dy, dx);
+                const actualSpeed = this.speed * deltaTime;
+
+                // Poruszanie się w kierunku gracza
+                if (dist > this.radius + player.radius) {
+                    let moveX = Math.cos(angle) * actualSpeed;
+                    let moveY = Math.sin(angle) * actualSpeed;
+
+                    if (!checkCollisions(this, moveX, 0)) {
+                        this.x += moveX;
+                    }
+                    if (!checkCollisions(this, 0, moveY)) {
+                        this.y += moveY;
+                    }
+                }
+                
+                // Contact attack: if enemy is touching the player, deal damage immediately on first touch
+                // and then once every contactCooldown while contact persists. While in contact, skip other attacks.
+                const now = performance.now();
+                const touching = dist < this.radius + player.radius;
+                if (touching) {
+                    if (!this.inContact) {
+                        // First frame of contact: immediate attack
+                        player.takeDamage(this.damage);
+                        this.lastContactAttackTime = now;
+                        this.inContact = true;
+                    } else if (now - this.lastContactAttackTime >= this.contactCooldown) {
+                        // Subsequent periodic contact damage
+                        player.takeDamage(this.damage);
+                        this.lastContactAttackTime = now;
+                    }
+                    // While touching, skip ranged/melee attack logic to avoid double-damage
+                    return;
+                } else {
+                    // Not touching any more
+                    this.inContact = false;
+                }
+
+                // Atak (normalny — tylko gdy nie jesteśmy w kontakcie)
+                if (this.isAnimal) {
+                    this.meleeAttack(dist);
+                } else {
+                    this.shootAttack(dist);
+                }
+            }
+
+            meleeAttack(dist) {
+                // Atak wręcz dla zwierząt
+                if (dist < this.radius + player.radius) {
+                     const now = performance.now();
+                     if (now - this.lastShotTime >= 1000 / this.fireRate) {
+                        player.takeDamage(this.damage);
+                        this.lastShotTime = now;
+                    }
+                }
+            }
+            
+            shootAttack(dist) {
+                // Atak dystansowy
+                if (dist < this.range) {
+                    const now = performance.now();
+                    if (now - this.lastShotTime >= 1000 / this.fireRate) {
+                        this.shootProjectile();
+                        this.lastShotTime = now;
+                    }
+                }
+            }
+
+            shootProjectile() {
+                const dx = player.x - this.x;
+                const dy = player.y - this.y;
+                const angle = Math.atan2(dy, dx);
+
+                const proj = new EnemyProjectile(this.x, this.y, angle, WEAPONS.ENEMY_SHOT, this.damage);
+                projectiles.push(proj);
+                playSound('shoot'); 
+            }
+
+            onDeath() {
+                playSound('enemyDeath');
+                player.kills++;
+                player.addExperience(10 * gameLevel);
+                
+                // Wyrzucanie monety
+                powerUps.push(new PowerUp(this.x, this.y, 'coin', 5));
+                try { addScore(10 * (gameLevel || 1), 'enemy_kill'); } catch (e) {}
+                
+                // Sprawdzenie, czy pokój został wyczyszczony
+                const currentMapData = mapData[currentLevel];
+                // Remove this enemy from any room tracking lists and mark rooms cleared when empty
+                currentMapData.rooms.forEach(room => {
+                    if (room.enemiesInRoom.includes(this)) {
+                        room.enemiesInRoom = room.enemiesInRoom.filter(e => e !== this);
+                        if (room.enemiesInRoom.length === 0 && !room.cleared) {
+                            clearRoom(room);
+                            // If after clearing this room all rooms on this level are cleared, mark the level as cleared
+                            try {
+                                if (currentMapData.rooms.every(r => r.cleared)) {
+                                    currentMapData.allEnemiesDefeated = true;
+                                    console.debug('Level cleared:', currentLevel);
+                                }
+                            } catch (err) {
+                                // Defensive: don't let a single error break death handling
+                                console.warn('Error while updating level cleared flag:', err);
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // --- Projectile Classes ---
+        class Projectile {
+            constructor(x, y, angle, weapon, damage, owner) {
+                this.x = x; this.y = y; this.radius = 5; this.color = weapon.color;
+                this.speed = weapon.speed; this.damage = damage;
+                this.dx = Math.cos(angle); this.dy = Math.sin(angle);
+                this.isDead = false;
+                this.owner = owner;
+                this.pierce = weapon.pierce || 0;
+                this.remainingPierce = this.pierce;
+                this.hits = [];
+                this.effect = weapon.effect || null;
+            }
+
+            update(deltaTime) {
+                if (this.isDead) return;
+
+                const distance = this.speed * deltaTime;
+                this.x += this.dx * distance;
+                this.y += this.dy * distance;
+
+                // (Removed per-weapon trailing particles to avoid visual clutter)
+
+                // Sprawdzenie kolizji ze ścianą
+                const map = mapData[currentLevel].map;
+                const tileX = Math.floor(this.x / TILE_SIZE);
+                const tileY = Math.floor(this.y / TILE_SIZE);
+
+                if (tileX < 0 || tileX >= MAP_WIDTH_TILES || tileY < 0 || tileY >= MAP_HEIGHT_TILES || isWallTile(map[tileY][tileX])) {
+                    // If this projectile carries an explosion effect (grenade), trigger an explosion on wall impact
+                    try {
+                        if (this.effect === 'EXPLOSION') {
+                            particles.push(new Explosion(this.x, this.y, 100, this.damage * 0.5, this.owner));
+                        }
+                    } catch (e) { /* ignore */ }
+                    this.isDead = true;
+                    return;
+                }
+
+                // Sprawdzenie kolizji z wrogami
+                enemies.forEach(enemy => {
+                    if (!enemy.isDead && !this.hits.includes(enemy)) {
+                        const dist = Math.sqrt(Math.pow(enemy.x - this.x, 2) + Math.pow(enemy.y - this.y, 2));
+                        if (dist < this.radius + enemy.radius) {
+                            enemy.takeDamage(this.damage);
+                            this.owner.totalDamageDealt += this.damage;
+                            this.owner.applyLifesteal(this.damage); // Lifesteal dotyczy tylko gracza
+
+                            this.hits.push(enemy);
+                            this.handleEffect(enemy);
+
+                            if (this.remainingPierce > 0) {
+                                this.remainingPierce--;
+                            } else if (this.pierce === 0) {
+                                this.isDead = true;
+                            }
+                        }
+                    }
+                });
+            }
+
+            handleEffect(target) {
+                if (this.effect === 'FREEZE') {
+                    if (!target.frozen) {
+                        target.frozen = true;
+                        target.originalSpeed = target.speed;
+                        target.speed *= 0.1; // Bardzo spowolniony
+                        setTimeout(() => {
+                            target.speed = target.originalSpeed;
+                            target.frozen = false;
+                        }, 2000); // 2 sekundy zamrożenia
+                        particles.push(new Particle(target.x, target.y, 15, 'cyan', 20, 0, 0, 0.5)); // Efekt zamrożenia
+                        // icy shard ring
+                        for (let i = 0; i < 8; i++) {
+                            const a = i / 8 * Math.PI * 2;
+                            particles.push(new Particle(target.x + Math.cos(a) * 8, target.y + Math.sin(a) * 8, 3, 'aqua', 18, a + Math.random() * 0.6, 1.5 + Math.random()));
+                        }
+                    }
+                } else if (this.effect === 'FIRE') {
+                    if (!target.onFire) {
+                        target.onFire = true;
+                        target.health -= 5 * gameLevel; // Natychmiastowe obrażenia
+                        setTimeout(() => target.onFire = false, 3000); // Po 3 sekundach przestaje się palić
+                        particles.push(new Particle(target.x, target.y, 10, 'orange', 25, 0, 0, 0.5)); // Efekt podpalenia
+                        // fire embers and smoke
+                        for (let i = 0; i < 6; i++) particles.push(new Particle(target.x + (Math.random() - 0.5) * 10, target.y + (Math.random() - 0.5) * 10, 3 + Math.random() * 4, 'orange', 25, Math.random() * Math.PI * 2, 1 + Math.random() * 2));
+                        for (let i = 0; i < 3; i++) particles.push(new Particle(target.x + (Math.random() - 0.5) * 6, target.y + (Math.random() - 0.5) * 6, 6, 'rgba(60,60,60,0.6)', 30, Math.random() * Math.PI * 2, 0.5 + Math.random()));
+                    }
+                } else if (this.effect === 'EXPLOSION') {
+                    // Generowanie eksplozji w miejscu kolizji
+                    particles.push(new Explosion(this.x, this.y, 100, this.damage * 0.5, this.owner));
+                    this.isDead = true;
+                } else if (this.effect === 'ELECTRIC') {
+                    // Krótkie porażenie i DoT
+                    if (!target.electrified) {
+                        target.electrified = true;
+                        const dotTicks = 3;
+                        let ticks = 0;
+                        const dotInterval = setInterval(() => {
+                            if (!target || target.isDead) { clearInterval(dotInterval); target.electrified = false; return; }
+                            target.takeDamage(this.damage * 0.15);
+                            ticks++;
+                            particles.push(new Particle(target.x + (Math.random() - 0.5) * 20, target.y + (Math.random() - 0.5) * 20, 3, 'cyan', 8, Math.random() * Math.PI * 2, Math.random() * 2));
+                            if (ticks >= dotTicks) { clearInterval(dotInterval); target.electrified = false; }
+                        }, 300);
+                        // electric arcs
+                        for (let i = 0; i < 6; i++) particles.push(new Particle(target.x + (Math.random() - 0.5) * 14, target.y + (Math.random() - 0.5) * 14, 2 + Math.random() * 3, 'cyan', 12, Math.random() * Math.PI * 2, 1 + Math.random() * 2));
+                    }
+                } else if (this.effect === 'ANGELIC') {
+                    // soft golden burst and glow
+                    for (let i = 0; i < 8; i++) particles.push(new Particle(target.x + Math.cos(i / 8 * Math.PI * 2) * 6, target.y + Math.sin(i / 8 * Math.PI * 2) * 6, 3 + Math.random() * 3, 'gold', 22, Math.random() * Math.PI * 2, 1 + Math.random() * 2));
+                    particles.push(new Particle(target.x, target.y, 18, 'rgba(255,240,200,0.9)', 24, 0, 0, 0.85));
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x - camera.x, this.y - camera.y);
+                ctx.fillStyle = this.color;
+                const shape = (this.owner && this.owner.currentWeapon && this.owner.currentWeapon.projShape) ? this.owner.currentWeapon.projShape : 'circle';
+                const size = (this.owner && this.owner.currentWeapon && this.owner.currentWeapon.projSize) ? this.owner.currentWeapon.projSize : Math.max(2, this.radius);
+
+                // Always draw projectiles using code (no external sprites)
+                {
+                    switch (shape) {
+                    case 'circle':
+                        ctx.beginPath(); ctx.arc(0, 0, size, 0, Math.PI*2); ctx.fill();
+                        break;
+                    case 'round':
+                        ctx.beginPath(); ctx.arc(0, 0, size, 0, Math.PI*2); ctx.fill();
+                        break;
+                    case 'elong':
+                        ctx.save(); ctx.rotate(Math.atan2(this.dy, this.dx)); ctx.fillRect(-size*2, -size/2, size*4, size); ctx.restore();
+                        break;
+                    case 'tracer':
+                        // longer thin tracer with glow
+                        ctx.save();
+                        ctx.rotate(Math.atan2(this.dy, this.dx));
+                        ctx.fillStyle = this.color;
+                        ctx.shadowColor = this.color;
+                        ctx.shadowBlur = 8;
+                        const tlen = Math.max(12, size * 10);
+                        ctx.globalAlpha = 0.95;
+                        ctx.fillRect(-tlen/2, -Math.max(1, size/2), tlen, Math.max(1, size));
+                        ctx.restore();
+                        break;
+                    case 'beam':
+                        // Render a proper laser beam: long thin glowing streak
+                        ctx.save();
+                        ctx.rotate(Math.atan2(this.dy, this.dx));
+                        const blen = Math.max(40, size * 20);
+                        const bwidth = Math.max(2, size);
+                        // core
+                        ctx.fillStyle = this.color;
+                        ctx.fillRect(0, -bwidth/2, blen, bwidth);
+                        // glow
+                        ctx.globalCompositeOperation = 'lighter';
+                        ctx.fillStyle = this.color;
+                        ctx.shadowColor = this.color;
+                        ctx.shadowBlur = 18;
+                        ctx.fillRect(0, -bwidth, blen, bwidth*2);
+                        ctx.globalCompositeOperation = 'source-over';
+                        ctx.restore();
+                        break;
+                    case 'arrow':
+                        ctx.save(); ctx.rotate(Math.atan2(this.dy, this.dx)); ctx.fillStyle = this.color; ctx.beginPath(); ctx.moveTo(-size, -size/2); ctx.lineTo(size*1.5, 0); ctx.lineTo(-size, size/2); ctx.closePath(); ctx.fill(); ctx.restore();
+                        break;
+                    case 'crystal':
+                        ctx.save(); ctx.rotate((performance.now()%360)/360); ctx.fillStyle = this.color; ctx.beginPath(); ctx.moveTo(0, -size); ctx.lineTo(size/2, 0); ctx.lineTo(0, size); ctx.lineTo(-size/2, 0); ctx.closePath(); ctx.fill(); ctx.restore();
+                        break;
+                    case 'disc':
+                        ctx.beginPath(); ctx.arc(0,0,size,0,Math.PI*2); ctx.fill(); break;
+                    case 'scatter':
+                        // Shotgun pellets: stable small circle (no per-frame size jitter)
+                        ctx.beginPath(); ctx.arc(0,0,size,0,Math.PI*2); ctx.fill(); break;
+                    case 'square':
+                        // centered square (used for grenade visual)
+                        ctx.fillRect(-size, -size, size*2, size*2);
+                        break;
+                    default:
+                        ctx.beginPath(); ctx.arc(0, 0, this.radius, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+                ctx.restore();
+            }
+        }
+        
+        class BoomerangProjectile extends Projectile {
+            constructor(x, y, angle, weapon, damage, owner) {
+                super(x, y, angle, weapon, damage, owner);
+                this.initialAngle = angle;
+                this.maxDistance = 500;
+                this.distanceTraveled = 0;
+                this.returning = false;
+                this.turnPointX = x + Math.cos(angle) * this.maxDistance;
+                this.turnPointY = y + Math.sin(angle) * this.maxDistance;
+                this.remainingBounces = 4; // ile razy może odbić się od ściany
+                this.bounceSpeedLoss = 0.7; // mnożnik prędkości po odbiciu
+            }
+
+            update(deltaTime) {
+                if (this.isDead) return;
+
+                const distance = this.speed * deltaTime;
+
+                // Ruch z obsługą odbić: sprawdzamy kolizję po osi X i Y osobno
+                const nextX = this.x + this.dx * distance;
+                const nextY = this.y + this.dy * distance;
+                const map = mapData[currentLevel].map;
+
+                // Helper to test if a position would hit a wall
+                const hitsWallAt = (testX, testY) => {
+                    const tileX = Math.floor(testX / TILE_SIZE);
+                    const tileY = Math.floor(testY / TILE_SIZE);
+                    if (tileX < 0 || tileX >= MAP_WIDTH_TILES || tileY < 0 || tileY >= MAP_HEIGHT_TILES) return true;
+                    return isWallTile(map[tileY][tileX]);
+                };
+
+                if (!this.returning) {
+                    // Check X movement
+                    if (!hitsWallAt(nextX, this.y)) {
+                        this.x = nextX;
+                    } else {
+                        if (this.remainingBounces > 0) {
+                            this.dx = -this.dx;
+                            this.speed *= this.bounceSpeedLoss;
+                            this.remainingBounces--;
+                            particles.push(new Particle(this.x, this.y, 6, 'yellow', 0.3, 0, 0));
+                        } else {
+                            this.isDead = true;
+                            return;
+                        }
+                    }
+
+                    // Check Y movement
+                    if (!hitsWallAt(this.x, nextY)) {
+                        this.y = nextY;
+                    } else {
+                        if (this.remainingBounces > 0) {
+                            this.dy = -this.dy;
+                            this.speed *= this.bounceSpeedLoss;
+                            this.remainingBounces--;
+                            particles.push(new Particle(this.x, this.y, 6, 'yellow', 0.3, 0, 0));
+                        } else {
+                            this.isDead = true;
+                            return;
+                        }
+                    }
+
+                    this.distanceTraveled += Math.sqrt(Math.pow(this.dx * distance, 2) + Math.pow(this.dy * distance, 2));
+
+                    const currentDistFromStart = Math.sqrt(Math.pow(this.x - this.owner.x, 2) + Math.pow(this.y - this.owner.y, 2));
+
+                    if (this.distanceTraveled >= this.maxDistance || currentDistFromStart >= this.maxDistance + 50) {
+                        this.returning = true;
+                        this.hits = []; // Może uderzyć ponownie w drodze powrotnej
+                    }
+                } else {
+                    // Kierowanie z powrotem do gracza z obsługą odbić
+                    const dxToOwner = this.owner.x - this.x;
+                    const dyToOwner = this.owner.y - this.y;
+                    const distToOwner = Math.sqrt(dxToOwner * dxToOwner + dyToOwner * dyToOwner);
+                    const angleToOwner = Math.atan2(dyToOwner, dxToOwner);
+
+                    this.dx = Math.cos(angleToOwner);
+                    this.dy = Math.sin(angleToOwner);
+
+                    const nextXr = this.x + this.dx * distance;
+                    const nextYr = this.y + this.dy * distance;
+                    const map = mapData[currentLevel].map;
+                    const hitsWallAt = (testX, testY) => {
+                        const tileX = Math.floor(testX / TILE_SIZE);
+                        const tileY = Math.floor(testY / TILE_SIZE);
+                        if (tileX < 0 || tileX >= MAP_WIDTH_TILES || tileY < 0 || tileY >= MAP_HEIGHT_TILES) return true;
+                        return isWallTile(map[tileY][tileX]);
+                    };
+
+                    if (!hitsWallAt(nextXr, this.y)) {
+                        this.x = nextXr;
+                    } else {
+                        if (this.remainingBounces > 0) {
+                            this.dx = -this.dx;
+                            this.speed *= this.bounceSpeedLoss;
+                            this.remainingBounces--;
+                            particles.push(new Particle(this.x, this.y, 6, 'yellow', 0.3, 0, 0));
+                        } else { this.isDead = true; return; }
+                    }
+
+                    if (!hitsWallAt(this.x, nextYr)) {
+                        this.y = nextYr;
+                    } else {
+                        if (this.remainingBounces > 0) {
+                            this.dy = -this.dy;
+                            this.speed *= this.bounceSpeedLoss;
+                            this.remainingBounces--;
+                            particles.push(new Particle(this.x, this.y, 6, 'yellow', 0.3, 0, 0));
+                        } else { this.isDead = true; return; }
+                    }
+
+                    if (distToOwner < this.radius + this.owner.radius) {
+                        this.isDead = true; // Złapany przez gracza
+                        return;
+                    }
+                }
+                
+                // (Obsługa kolizji ścian odbywa się powyżej przez odbicia)
+
+                // Sprawdzenie kolizji z wrogami (tak jak w standardowym pocisku)
+                 enemies.forEach(enemy => {
+                    if (!enemy.isDead && !this.hits.includes(enemy)) {
+                        const dist = Math.sqrt(Math.pow(enemy.x - this.x, 2) + Math.pow(enemy.y - this.y, 2));
+                        if (dist < this.radius + enemy.radius) {
+                            enemy.takeDamage(this.damage);
+                            this.owner.totalDamageDealt += this.damage;
+                            this.owner.applyLifesteal(this.damage);
+
+                            this.hits.push(enemy);
+                            this.handleEffect(enemy);
+                            // Boomerang nie ginie po uderzeniu
+                        }
+                    }
+                });
+            }
+
+            draw() {
+                 ctx.save();
+                 ctx.translate(this.x - camera.x, this.y - camera.y);
+                 
+                 // Rysowanie boomeranga
+                 ctx.rotate(performance.now() / 100); // Obrót
+                 ctx.fillStyle = this.color;
+                 ctx.beginPath();
+                 ctx.moveTo(0, -this.radius * 2);
+                 ctx.lineTo(this.radius * 2, 0);
+                 ctx.lineTo(0, this.radius * 2);
+                 ctx.lineTo(-this.radius * 2, 0);
+                 ctx.closePath();
+                 ctx.fill();
+
+                 ctx.restore();
+            }
+        }
+
+        // --- New Projectile Types: Arrow (charged) and RailBeam (instant beam) ---
+        class ArrowProjectile extends Projectile {
+            constructor(x, y, angle, weapon, damage, owner, charge = 0) {
+                super(x, y, angle, weapon, damage, owner);
+                this.charge = charge; // 0..1
+                this.radius = 4 + charge * 4;
+                this.color = weapon.color || 'darkred';
+                this.trail = [];
+                this.lifeTime = 2.5; // seconds before disappearing
+            }
+
+            update(deltaTime) {
+                if (this.isDead) return;
+                const distance = this.speed * deltaTime;
+                this.x += this.dx * distance;
+                this.y += this.dy * distance;
+                this.lifeTime -= deltaTime;
+                this.trail.push({ x: this.x, y: this.y, life: 0.3 });
+                if (this.trail.length > 12) this.trail.shift();
+
+                // lifetime
+                if (this.lifeTime <= 0) { this.isDead = true; return; }
+
+                // wall collision
+                const map = mapData[currentLevel].map;
+                const tileX = Math.floor(this.x / TILE_SIZE);
+                const tileY = Math.floor(this.y / TILE_SIZE);
+                if (tileX < 0 || tileX >= MAP_WIDTH_TILES || tileY < 0 || tileY >= MAP_HEIGHT_TILES || isWallTile(map[tileY][tileX])) {
+                    this.isDead = true;
+                    // impact particles
+                    for (let i = 0; i < 8; i++) particles.push(new Particle(this.x, this.y, 3, 'orange', 0.5, Math.random() * Math.PI * 2, Math.random() * 2 + 1));
+                    return;
+                }
+
+                // enemy collision
+                enemies.forEach(enemy => {
+                    if (!enemy.isDead && !this.hits.includes(enemy)) {
+                        const dist = Math.sqrt(Math.pow(enemy.x - this.x, 2) + Math.pow(enemy.y - this.y, 2));
+                        if (dist < this.radius + enemy.radius) {
+                            enemy.takeDamage(this.damage);
+                            this.owner.totalDamageDealt += this.damage;
+                            this.owner.applyLifesteal(this.damage);
+                            this.hits.push(enemy);
+                            this.handleEffect(enemy);
+                            this.isDead = true;
+                        }
+                    }
+                });
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x - camera.x, this.y - camera.y);
+                // trail
+                for (let i = 0; i < this.trail.length; i++) {
+                    const t = this.trail[i];
+                    const a = i / this.trail.length;
+                    ctx.globalAlpha = a * 0.9;
+                    ctx.fillStyle = this.color;
+                    ctx.beginPath(); ctx.arc(t.x - camera.x, t.y - camera.y, this.radius * (0.5 + a * 0.8), 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = this.color;
+                ctx.beginPath(); ctx.arc(0, 0, this.radius, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class RailBeam {
+            constructor(x, y, angle, length, damage, owner, color = 'cyan') {
+                this.x = x; this.y = y; this.angle = angle; this.length = length; this.damage = damage; this.owner = owner; this.color = color;
+                this.life = 0.12; this.isDead = false;
+                this.hits = [];
+            }
+
+            update(deltaTime) {
+                this.life -= deltaTime;
+                if (this.life <= 0) this.isDead = true;
+                // Apply damage along beam immediately on creation (handled outside in shoot)
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(-camera.x, -camera.y);
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 6;
+                ctx.globalAlpha = Math.max(0, this.life / 0.12);
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y);
+                ctx.lineTo(this.x + Math.cos(this.angle) * this.length, this.y + Math.sin(this.angle) * this.length);
+                ctx.stroke();
+                // electric sparks
+                for (let i = 0; i < 8; i++) {
+                    const t = Math.random();
+                    const px = this.x + Math.cos(this.angle) * this.length * t;
+                    const py = this.y + Math.sin(this.angle) * this.length * t;
+                    particles.push(new Particle(px + (Math.random()-0.5)*10, py + (Math.random()-0.5)*6, 2, 'cyan', 0.25, 0, 0));
+                }
+                ctx.globalAlpha = 1;
+                ctx.restore();
+            }
+        }
+
+        class EnemyProjectile extends Projectile {
+             constructor(x, y, angle, weapon, damage) {
+                super(x, y, angle, weapon, damage, null); // Brak właściciela gracza
+                this.color = 'red';
+            }
+
+            update(deltaTime) {
+                if (this.isDead) return;
+
+                const distance = this.speed * deltaTime;
+                this.x += this.dx * distance;
+                this.y += this.dy * distance;
+
+                // Sprawdzenie kolizji ze ścianą
+                const map = mapData[currentLevel].map;
+                const tileX = Math.floor(this.x / TILE_SIZE);
+                const tileY = Math.floor(this.y / TILE_SIZE);
+
+                if (tileX < 0 || tileX >= MAP_WIDTH_TILES || tileY < 0 || tileY >= MAP_HEIGHT_TILES || isWallTile(map[tileY][tileX])) {
+                    this.isDead = true;
+                    return;
+                }
+
+                // Sprawdzenie kolizji z graczem
+                if (player && !player.isDead) {
+                    const dist = Math.sqrt(Math.pow(player.x - this.x, 2) + Math.pow(player.y - this.y, 2));
+                    if (dist < this.radius + player.radius) {
+                        player.takeDamage(this.damage);
+                        this.isDead = true;
+                    }
+                }
+            }
+        }
+
+
+        // --- Particle & Effect Classes ---
+        class Particle {
+            constructor(x, y, radius, color, life, angle, speed, fadeTime = 0.5) {
+                this.x = x; this.y = y; this.radius = radius; this.color = color;
+                this.life = life; this.maxLife = life;
+                this.dx = Math.cos(angle) * speed;
+                this.dy = Math.sin(angle) * speed;
+                this.fadeTime = fadeTime;
+            }
+
+            update(deltaTime) {
+                this.x += this.dx * deltaTime * 60; // Stała prędkość, niezależna od fps
+                this.y += this.dy * deltaTime * 60;
+                this.life -= deltaTime;
+                this.isDead = this.life <= 0;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x - camera.x, this.y - camera.y);
+                
+                const ratio = this.life / this.maxLife;
+                ctx.globalAlpha = ratio * this.fadeTime; // Stopniowe zanikanie
+                
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius * ratio, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+                ctx.globalAlpha = 1;
+            }
+        }
+        
+        class Explosion {
+            constructor(x, y, radius, damage, owner) {
+                this.x = x; this.y = y; this.radius = 5; // Początkowy mały promień
+                this.maxRadius = radius;
+                this.damage = damage;
+                this.owner = owner;
+                this.life = 0.3; // Krótki czas życia eksplozji
+                this.hits = [];
+                this.isDead = false;
+            }
+
+            update(deltaTime) {
+                this.life -= deltaTime;
+                if (this.life <= 0) {
+                    this.isDead = true;
+                    return;
+                }
+                
+                // Powiększanie promienia
+                this.radius = this.maxRadius * (1 - this.life / 0.3);
+
+                // Sprawdzenie obrażeń tylko w pierwszej klatce życia
+                if (this.life > 0.3 - deltaTime) {
+                    enemies.forEach(enemy => {
+                        const dist = Math.sqrt(Math.pow(enemy.x - this.x, 2) + Math.pow(enemy.y - this.y, 2));
+                        if (dist < this.maxRadius + enemy.radius) {
+                            // Obrażenia maleją wraz z odległością
+                            const scaledDamage = this.damage * (1 - dist / this.maxRadius);
+                            enemy.takeDamage(scaledDamage);
+                            this.owner.totalDamageDealt += scaledDamage;
+                            this.owner.applyLifesteal(scaledDamage);
+                        }
+                    });
+                }
+            }
+            
+            draw() {
+                ctx.save();
+                ctx.translate(this.x - camera.x, this.y - camera.y);
+                
+                const ratio = this.life / 0.3;
+                ctx.globalAlpha = ratio * 0.5; // Zanikanie
+
+                ctx.fillStyle = 'orange';
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = 'red';
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius * 0.7, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // Resource destruction effect - visual progressive breaking that speeds up with better tools
+        class ResourceDestroyEffect {
+            constructor(tileX, tileY, type, toolTier, owner) {
+                this.tileX = tileX; this.tileY = tileY; this.type = type; this.owner = owner;
+                this.progress = 0; // 0..1
+                // toolTier: 0 = hand, 1 = wood/stone, 2 = iron/gold, 3 = diamond, 4 = angelic/hellstone
+                this.toolTier = toolTier;
+                this.speed = 0.2 + (this.toolTier * 0.35); // higher tier => faster
+                this.isDead = false;
+                this.x = tileX * TILE_SIZE + TILE_SIZE/2;
+                this.y = tileY * TILE_SIZE + TILE_SIZE/2;
+            }
+
+            update(deltaTime) {
+                this.progress += this.speed * deltaTime;
+                // emit particles that increase as progress goes
+                const emitCount = Math.floor(this.progress * 6);
+                for (let i=0;i<emitCount;i++) {
+                    particles.push(new Particle(this.x + (Math.random()-0.5)*20, this.y + (Math.random()-0.5)*20, 2 + Math.random()*3, '#b4a078', 0.5 + Math.random()*0.5, Math.random()*Math.PI*2, Math.random()*1.5));
+                }
+                if (this.progress >= 1) {
+                    // give resources
+                    const amount = Math.max(1, Math.floor((1 + this.owner.stats.damageMultiplier) * (1 + this.toolTier * 0.5)));
+                    // fallback mapping
+                    let resName = 'wood';
+                    if (this.type === TILE_TYPE.TREE) resName = 'wood';
+                    else if (this.type === TILE_TYPE.STONE_ORE) resName = 'stone';
+                    else if (this.type === TILE_TYPE.COAL_ORE) resName = 'coal';
+                    else if (this.type === TILE_TYPE.IRON_ORE) resName = 'iron';
+                    else if (this.type === TILE_TYPE.GOLD_ORE) resName = 'gold';
+                    else if (this.type === TILE_TYPE.DIAMOND_ORE) resName = 'diamond';
+                    else if (this.type === TILE_TYPE.ANGELIC_CRYSTAL_ORE) resName = 'angelicCrystal';
+                    else if (this.type === TILE_TYPE.HELLSTONE_ORE) resName = 'hellstone';
+
+                    this.owner.inventory[resName] = (this.owner.inventory[resName] || 0) + amount;
+                    mapData[currentLevel].map[this.tileY][this.tileX] = TILE_TYPE.FLOOR;
+                    displayFeedback(`Zebrano ${amount} ${resName}`);
+                    playSound('gather');
+                    this.isDead = true;
+                    updateUI();
+                }
+            }
+
+            draw() {
+                // draw a cracking circle that speeds up
+                ctx.save(); ctx.translate(this.x - camera.x, this.y - camera.y);
+                ctx.strokeStyle = `rgba(200,200,200,${0.6 - Math.min(0.5,this.progress)})`;
+                ctx.lineWidth = 3;
+                const r = TILE_SIZE/2 * (0.6 + this.progress * 0.8);
+                ctx.beginPath();
+                ctx.arc(0,0,r,0,Math.PI*2*this.progress);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+        
+        class MeleeHitEffect {
+             constructor(x, y, radius, angle, duration) {
+                this.x = x; this.y = y; this.radius = radius;
+                this.angle = angle;
+                this.duration = duration;
+                this.life = duration;
+                this.isDead = false;
+            }
+
+            update(deltaTime) {
+                this.life -= deltaTime;
+                this.isDead = this.life <= 0;
+            }
+            
+            draw() {
+                ctx.save();
+                ctx.translate(this.x - camera.x, this.y - camera.y);
+                
+                const ratio = this.life / this.duration;
+                ctx.globalAlpha = ratio * 0.7; // Zanikanie
+
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 5;
+                
+                // Rysowanie łuku/sweepa ataku
+                const startAngle = this.angle - Math.PI * 0.2;
+                const endAngle = this.angle + Math.PI * 0.2;
+
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius, startAngle, endAngle);
+                ctx.stroke();
+
+                ctx.restore();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+
+        // --- PowerUp Class ---
+        class PowerUp extends Entity {
+            constructor(x, y, type, value) {
+                super(x, y, 20, 20, 'yellow', 1);
+                this.type = type; // 'coin', 'potion'
+                this.value = value;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x - camera.x, this.y - camera.y);
+
+                if (this.type === 'coin') {
+                    ctx.fillStyle = 'gold';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = 'black';
+                    ctx.font = '10px "Press Start 2P"';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('$', 0, 4);
+                } else if (this.type === 'potion') {
+                    ctx.fillStyle = 'red';
+                    ctx.fillRect(-this.radius, -this.radius, this.radius * 2, this.radius * 2);
+                }
+
+                ctx.restore();
+            }
+
+            update() {
+                if (player && !player.isDead) {
+                    const dist = Math.sqrt(Math.pow(player.x - this.x, 2) + Math.pow(player.y - this.y, 2));
+                    if (dist < this.radius + player.radius) {
+                        this.applyEffect();
+                        this.isDead = true;
+                        playSound('pickup');
+                    }
+                }
+            }
+
+            applyEffect() {
+                if (this.type === 'coin') {
+                    player.coins += this.value;
+                    player.addExperience(2 * this.value);
+                    displayFeedback(`+${this.value} monet!`);
+                    playSound('coin');
+                    try { addScore(Math.floor(this.value), 'coin_pickup'); } catch (e) {}
+                } else if (this.type === 'potion') {
+                    player.inventory.potions += this.value;
+                    displayFeedback(`+${this.value} mikstur zdrowia!`);
+                }
+                updateUI();
+            }
+        }
+
+        // --- Weapon Definitions ---
+        const WEAPONS = {
+            PISTOL: { id: 'PISTOL', name: 'Pistolet', damage: 15, fireRate: 3.0, speed: 600, color: 'white', price: 0, type: 'SHOT', pierce: 0, sound: 'shoot', projShape: 'circle', projSize: 4, projTrail: false, muzzleSize: 10, muzzleColor: 'rgba(255,255,255,0.9)' },
+            SHOTGUN: { id: 'SHOTGUN', name: 'Strzelba', damage: 8, fireRate: 1.0, speed: 450, color: 'lightgray', price: 10, type: 'SHOT', pierce: 0, sound: 'shoot', projShape: 'scatter', projSize: 5, projTrail: false, muzzleSize: 16, muzzleColor: 'rgba(255,230,200,0.95)' },
+            RIFLE: { id: 'RIFLE', name: 'Karabin', damage: 30, fireRate: 2.0, speed: 800, color: 'gray', price: 25, type: 'SHOT', pierce: 1, sound: 'shoot', projShape: 'elong', projSize: 3, projTrail: false, muzzleSize: 12, muzzleColor: 'rgba(200,200,255,0.9)' },
+            RAILGUN: { id: 'RAILGUN', name: 'Railgun', damage: 150, fireRate: 0.5, speed: 1200, color: 'cyan', price: 35, type: 'BEAM', pierce: 3, sound: 'shoot', effect: 'ELECTRIC', projShape: 'beam', projSize: 2, projTrail: false, muzzleSize: 22, muzzleColor: 'rgba(0,255,255,0.95)' },
+            SMG: { id: 'SMG', name: 'SMG', damage: 10, fireRate: 6.0, speed: 550, color: 'darkgray', price: 45, type: 'SHOT', pierce: 0, sound: 'shoot' },
+            GRENADE_LAUNCHER: { id: 'GRENADE_LAUNCHER', name: 'Wyrzutnia Granatów', damage: 20, fireRate: 0.8, speed: 400, color: '#8b5a2b', price: 50, type: 'SHOT', pierce: 0, sound: 'grenadeLaunch', effect: 'EXPLOSION', projShape: 'square', projSize: 8, projTrail: false, muzzleSize: 20, muzzleColor: 'rgba(200,150,100,0.95)' },
+            LASER_RIFLE: { id: 'LASER_RIFLE', name: 'Karabin Laserowy', damage: 12, fireRate: 5.0, speed: 700, color: 'lime', price: 55, type: 'CONTINOUS', pierce: 0, sound: 'laserBeamLoop', projShape: 'beam', projSize: 2, projTrail: false, muzzleSize: 14, muzzleColor: 'rgba(180,255,180,0.95)' },
+            FLAMETHROWER: { id: 'FLAMETHROWER', name: 'Miotacz Ognia', damage: 5, fireRate: 10.0, speed: 300, color: 'orange', price: 20, type: 'CONTINOUS', pierce: 0, sound: 'flamethrowerLoop', effect: 'FIRE', projShape: 'fire' },
+            ICE_GUN: { id: 'ICE_GUN', name: 'Mroźna Broń', damage: 20, fireRate: 1.5, speed: 650, color: '#bfefff', price: 25, type: 'SHOT', pierce: 0, sound: 'iceGun', effect: 'FREEZE', projShape: 'square', projSize: 8, projTrail: false, muzzleSize: 14, muzzleColor: 'rgba(150,255,255,0.95)' },
+            BOOMERANG: { id: 'BOOMERANG', name: 'Bumerang', damage: 40, fireRate: 0.7, speed: 400, color: 'brown', price: 30, type: 'SHOT', pierce: 99, sound: 'boomerang', projShape: 'disc', projSize: 10, projTrail: false, muzzleSize: 0 },
+            MINIGUN: { id: 'MINIGUN', name: 'Minigun', damage: 7, fireRate: 15.0, speed: 500, color: 'silver', price: 60, type: 'CONTINOUS', pierce: 0, sound: 'minigunFireLoop', projShape: 'tracer', projSize: 2, projTrail: false, muzzleSize: 8, muzzleColor: 'rgba(255,240,200,0.9)' },
+            BOW: { id: 'BOW', name: 'Łuk', damage: 45, fireRate: 1.0, speed: 750, color: 'darkred', price: 30, type: 'BOW', pierce: 1, sound: 'shoot', projShape: 'arrow', projSize: 10, projTrail: false, muzzleSize: 6, muzzleColor: 'rgba(255,200,180,0.9)' },
+
+            // Broń wręcz
+            IRON_SWORD: { id: 'IRON_SWORD', name: 'Miecz Żelazny', damage: 50, fireRate: 1.0, speed: 0, color: 'silver', price: 10, type: 'MELEE' },
+            DIAMOND_SWORD: { id: 'DIAMOND_SWORD', name: 'Miecz Diamentowy', damage: 150, fireRate: 1.5, speed: 0, color: 'cyan', price: 20, type: 'MELEE' },
+
+            // Broń zaawansowana (z craftingu)
+            ANGELIC_RIFLE: { id: 'ANGELIC_RIFLE', name: 'Anielski Karabin', damage: 50, fireRate: 1.5, speed: 900, color: 'pink', price: 50, type: 'SHOT', pierce: 2, sound: 'shoot', effect: 'ANGELIC' },
+            HELLFIRE_LAUNCHER: { id: 'HELLFIRE_LAUNCHER', name: 'Piekielna Wyrzutnia', damage: 40, fireRate: 1.2, speed: 500, color: 'red', price: 50, type: 'SHOT', pierce: 0, sound: 'grenadeLaunch', effect: 'FIRE' },
+
+            // Narzędzia
+            AXE: { id: 'AXE', name: 'Siekiera', damage: 10, fireRate: 1.0, speed: 0, color: '#A0522D', price: 10, type: 'MELEE' },
+            PICKAXE: { id: 'PICKAXE', name: 'Kilof Kamienny', damage: 10, fireRate: 1.0, speed: 0, color: 'gray', price: 10, type: 'MELEE' },
+            IRON_PICKAXE: { id: 'IRON_PICKAXE', name: 'Kilof Żelazny', damage: 15, fireRate: 1.0, speed: 0, color: '#C0C0C0', price: 15, type: 'MELEE' },
+            GOLD_PICKAXE: { id: 'GOLD_PICKAXE', name: 'Kilof Złoty', damage: 20, fireRate: 1.0, speed: 0, color: '#FFD700', price: 16, type: 'MELEE' },
+            DIAMOND_PICKAXE: { id: 'DIAMOND_PICKAXE', name: 'Kilof Diamentowy', damage: 30, fireRate: 1.0, speed: 0, color: '#00BFFF', price: 20, type: 'MELEE' },
+
+            // Broń towarzysza
+            COMPANION_LASER: { id: 'COMPANION_LASER', name: 'Laser Compana', damage: 5, fireRate: 1.0, speed: 400, color: 'lightblue', price: 0, type: 'SHOT', pierce: 0, sound: 'shoot' },
+            // Broń wroga
+            ENEMY_SHOT: { id: 'ENEMY_SHOT', name: 'Pocisk Wroga', damage: 1, fireRate: 1.0, speed: 300, color: 'red', price: 0, type: 'SHOT', pierce: 0, sound: 'shoot' }
+        };
+        const TOOLS = { AXE: WEAPONS.AXE, PICKAXE: WEAPONS.PICKAXE, IRON_PICKAXE: WEAPONS.IRON_PICKAXE, GOLD_PICKAXE: WEAPONS.GOLD_PICKAXE, DIAMOND_PICKAXE: WEAPONS.DIAMOND_PICKAXE };
+
+        // --- RPG Skill Tree Definitions ---
+        const SKILLS = {
+            HEALTH_REGEN: { id: 'HEALTH_REGEN', name: 'Regeneracja', desc: 'Zwiększa regenerację zdrowia (+1 HP/s).', cost: 1, maxLevel: 5, apply: () => player.stats.healthRegen += 1 },
+            LIFESTEAL: { id: 'LIFESTEAL', name: 'Wampiryzm', desc: 'Daje szansę na kradzież życia (0.5% lifesteal).', cost: 2, maxLevel: 5, apply: () => player.stats.lifesteal += 0.005 },
+            ARMOR: { id: 'ARMOR', name: 'Pancerz', desc: 'Zwiększa redukcję obrażeń (+2 Pancerza).', cost: 1, maxLevel: 5, apply: () => player.stats.armor += 2 },
+            SHIELD: { id: 'SHIELD', name: 'Tarcza', desc: 'Daje tarczę, która absorbuje obrażenia (+10 Tarczy).', cost: 3, maxLevel: 5, apply: () => player.stats.shield += 10 },
+            LUCK: { id: 'LUCK', name: 'Szczęście', desc: 'Zwiększa szansę na lepszy drop (+5% Szczęścia).', cost: 2, maxLevel: 5, apply: () => player.stats.luck += 0.05 },
+            CRIT_CHANCE: { id: 'CRIT_CHANCE', name: 'Szansa Krytyka', desc: 'Zwiększa szansę na trafienie krytyczne (+5%).', cost: 2, maxLevel: 5, apply: () => player.stats.critChance += 0.05 },
+            CRIT_DAMAGE: { id: 'CRIT_DAMAGE', name: 'Obrażenia Krytyczne', desc: 'Zwiększa mnożnik obrażeń krytycznych (+0.2x).', cost: 3, maxLevel: 5, apply: () => player.stats.critDamage += 0.2 },
+            MELEE_RANGE: { id: 'MELEE_RANGE', name: 'Zasięg Wręcz', desc: 'Zwiększa zasięg ataku wręcz (+5 jednostek).', cost: 1, maxLevel: 5, apply: () => player.stats.meleeRange += 5 },
+            BULLET_SPEED: { id: 'BULLET_SPEED', name: 'Prędkość Pocisku', desc: 'Zwiększa prędkość pocisków (+10%).', cost: 1, maxLevel: 5, apply: () => player.stats.bulletSpeed += 0.1 },
+            FIRE_RATE: { id: 'FIRE_RATE', name: 'Szybkostrzelność', desc: 'Zwiększa szybkostrzelność (+10%).', cost: 2, maxLevel: 5, apply: () => player.stats.fireRate += 0.1 },
+            DAMAGE_MULTIPLIER: { id: 'DAMAGE_MULTIPLIER', name: 'Mnożnik Obrażeń', desc: 'Zwiększa obrażenia o mnożnik (+0.1x).', cost: 3, maxLevel: 5, apply: () => player.stats.damageMultiplier += 0.1 },
+            MOVEMENT_SPEED: { id: 'MOVEMENT_SPEED', name: 'Prędkość Ruchu', desc: 'Zwiększa prędkość ruchu (+10%).', cost: 1, maxLevel: 5, apply: () => player.stats.movementSpeed += 0.1 },
+            POTION_EFFECTIVENESS: { id: 'POTION_EFFECTIVENESS', name: 'Siła Mikstur', desc: 'Zwiększa efektywność mikstur zdrowia (+20%).', cost: 1, maxLevel: 5, apply: () => player.stats.potionEffectiveness += 0.2 },
+            COMPANION_UNLOCK: { id: 'COMPANION_UNLOCK', name: 'Odkrycie Compana', desc: 'Odblokowuje Compana bojowego.', cost: 5, maxLevel: 1, apply: () => { companion = new Companion(player.x, player.y); } }
+        };
+        // Dane przechowujące obecny poziom umiejętności
+        const playerSkills = {};
+        Object.keys(SKILLS).forEach(key => { playerSkills[key] = 0; });
+
+
+        // --- Crafting Recipes ---
+        const CRAFTING_RECIPES = {
+            HEALTH_POTION: { id: 'HEALTH_POTION', name: 'Mikstura Zdrowia', cost: { wood: 5, stone: 2, coal: 1 }, result: { item: 'potion', amount: 1 } },
+            IRON_SWORD: { id: 'IRON_SWORD', name: 'Miecz Żelazny', cost: { wood: 10, iron: 5 }, result: { item: WEAPONS.IRON_SWORD, amount: 1 }, type: 'WEAPON' },
+            DIAMOND_SWORD: { id: 'DIAMOND_SWORD', name: 'Miecz Diamentowy', cost: { iron: 10, diamond: 3 }, result: { item: WEAPONS.DIAMOND_SWORD, amount: 1 }, type: 'WEAPON' },
+            ANGELIC_RIFLE: { id: 'ANGELIC_RIFLE', name: 'Anielski Karabin', cost: { angelicCrystal: 10, iron: 20, gold: 5 }, result: { item: WEAPONS.ANGELIC_RIFLE, amount: 1 }, type: 'WEAPON' },
+            HELLFIRE_LAUNCHER: { id: 'HELLFIRE_LAUNCHER', name: 'Piekielna Wyrzutnia', cost: { hellstone: 10, iron: 20, coal: 5 }, result: { item: WEAPONS.HELLFIRE_LAUNCHER, amount: 1 }, type: 'WEAPON' },
+            AXE: { id: 'AXE', name: 'Siekiera', cost: { wood: 5, stone: 2 }, result: { item: WEAPONS.AXE, amount: 1 }, type: 'TOOL' },
+            PICKAXE: { id: 'PICKAXE', name: 'Kilof Kamienny', cost: { wood: 5, stone: 5 }, result: { item: WEAPONS.PICKAXE, amount: 1 }, type: 'TOOL' },
+            IRON_PICKAXE: { id: 'IRON_PICKAXE', name: 'Kilof Żelazny', cost: { wood: 5, iron: 5 }, result: { item: WEAPONS.IRON_PICKAXE, amount: 1 }, type: 'TOOL' },
+            GOLD_PICKAXE: { id: 'GOLD_PICKAXE', name: 'Kilof Złoty', cost: { wood: 5, gold: 5 }, result: { item: WEAPONS.GOLD_PICKAXE, amount: 1 }, type: 'TOOL' },
+            DIAMOND_PICKAXE: { id: 'DIAMOND_PICKAXE', name: 'Kilof Diamentowy', cost: { wood: 5, diamond: 1 }, result: { item: WEAPONS.DIAMOND_PICKAXE, amount: 1 }, type: 'TOOL' },
+        };
+
+
+        // --- UI & Menu Logic ---
+        function updateUI() {
+            if (!player) return;
+
+            document.getElementById('playerHealth').textContent = `${Math.floor(player.health)}/${player.maxHealth} (Level ${player.level})`;
+            try {
+                const gs = document.getElementById('gameScore');
+                if (gs) { gs.textContent = score; console.log('updateUI gameScore ->', score); } else { console.warn('updateUI: gameScore element not found'); }
+            } catch (e) { console.warn('updateUI error updating gameScore', e); }
+            document.getElementById('playerCoins').textContent = player.coins;
+            document.getElementById('currentWeapon').textContent = player.currentWeapon ? player.currentWeapon.name : 'Brak';
+            document.getElementById('gameLevel').textContent = currentLevel;
+            document.getElementById('skillPoints').textContent = player.skillPoints;
+
+            document.getElementById('playerWood').textContent = player.inventory.wood;
+            document.getElementById('playerStone').textContent = player.inventory.stone;
+            document.getElementById('playerCoal').textContent = player.inventory.coal;
+            document.getElementById('playerIron').textContent = player.inventory.iron;
+            document.getElementById('playerGold').textContent = player.inventory.gold;
+            document.getElementById('playerDiamond').textContent = player.inventory.diamond;
+            document.getElementById('playerAngelicCrystal').textContent = player.inventory.angelicCrystal;
+            document.getElementById('playerHellstone').textContent = player.inventory.hellstone;
+            document.getElementById('playerPotions').textContent = player.inventory.potions;
+
+            // Rysowanie ikon statusu
+            const statusIconsDiv = document.getElementById('player-status-icons');
+            statusIconsDiv.innerHTML = '';
+            if (player.stats.shield > 0) {
+                const shieldIcon = document.createElement('div');
+                shieldIcon.className = 'status-icon shield';
+                shieldIcon.title = `Tarcza: ${Math.floor(player.stats.shield)}`;
+                statusIconsDiv.appendChild(shieldIcon);
+            }
+            if (player.stats.armor > 0) {
+                 const armorIcon = document.createElement('div');
+                armorIcon.className = 'status-icon armor';
+                armorIcon.title = `Pancerz: ${player.stats.armor}`;
+                statusIconsDiv.appendChild(armorIcon);
+            }
+
+                // Aktualizacja menu
+                updateRpgTree();
+                updateShop();
+                updateCraftingMenu();
+                updateExchangeMenu();
+        }
+        
+        function displayFeedback(text) {
+            feedbackText.textContent = text;
+            feedbackText.style.opacity = 1;
+            
+            clearTimeout(feedbackText.timer);
+            feedbackText.timer = setTimeout(() => {
+                feedbackText.style.opacity = 0;
+            }, 3000);
+        }
+
+        // Spawn muzzle particle(s) and apply a tiny recoil to the shooter
+        function trySpawnMuzzleAndRecoil(shooter, weapon, angle) {
+            try {
+                if (!weapon) return;
+                const mx = shooter.x + Math.cos(angle) * (shooter.radius + 4);
+                const my = shooter.y + Math.sin(angle) * (shooter.radius + 4);
+
+                const muzzleSize = weapon.muzzleSize || Math.max(6, (weapon.projSize || 6));
+                const muzzleColor = weapon.muzzleColor || weapon.color || 'rgba(255,255,200,0.9)';
+
+                // central flash removed to avoid leaving marks on the map
+                // special-case visuals per weapon/effect
+                if (weapon.id === 'PISTOL') {
+                    // small brass shell ejection + bright tiny flash
+                    // reduced: single small shell and one tiny flash (shorter lifetime)
+                    particles.push(new Particle(mx - Math.cos(angle) * 6, my - Math.sin(angle) * 6, 2, '#c8a95a', 8, angle - Math.PI/2, 1.2, 0.8));
+                    particles.push(new Particle(mx + (Math.random() - 0.5) * 4, my + (Math.random() - 0.5) * 4, 1, 'white', 6, angle + (Math.random() - 0.5) * 0.6, Math.random() * 1.2, 0.7));
+                } else if (weapon.id === 'ICE_GUN') {
+                    // icy shards and a chill ring
+                    for (let i=0;i<6;i++) particles.push(new Particle(mx + Math.cos(i/6*Math.PI*2)*4, my + Math.sin(i/6*Math.PI*2)*4, 3, 'aqua', 18, i/6*Math.PI*2, 2, 0.8));
+                    particles.push(new Particle(mx, my, muzzleSize*1.4, 'rgba(180,255,255,0.9)', 25, 0, 0, 0.6));
+                } else if (weapon.id === 'FLAMETHROWER' || weapon.effect === 'FIRE') {
+                    // cone of flame particles + smoke
+                    for (let i=0;i<8;i++) {
+                        const a = angle + (Math.random()-0.5)*0.6;
+                        particles.push(new Particle(mx + Math.cos(a)*8, my + Math.sin(a)*8, 4 + Math.random()*4, 'orange', 18, a, 1+Math.random()*2, 0.9));
+                        particles.push(new Particle(mx + Math.cos(a)*8, my + Math.sin(a)*8, 6, 'rgba(60,60,60,0.6)', 30, a+Math.PI, 0.5+Math.random(), 0.5));
+                    }
+                } else if (weapon.id === 'RAILGUN' || weapon.effect === 'ELECTRIC') {
+                    // cyan spark burst + larger glow
+                    for (let i=0;i<10;i++) particles.push(new Particle(mx + (Math.random()-0.5)*6, my + (Math.random()-0.5)*6, 2 + Math.random()*3, 'cyan', 20, Math.random()*Math.PI*2, 1+Math.random()*2, 0.9));
+                    particles.push(new Particle(mx, my, muzzleSize*1.8, 'rgba(0,255,255,0.6)', 30, 0, 0, 0.7));
+                } else if (weapon.id === 'HELLFIRE_LAUNCHER') {
+                    // fiery embers and smoke
+                    for (let i=0;i<6;i++) particles.push(new Particle(mx + (Math.random()-0.5)*8, my + (Math.random()-0.5)*8, 3 + Math.random()*4, 'red', 22, Math.random()*Math.PI*2, 1+Math.random()*2, 0.9));
+                    particles.push(new Particle(mx, my, muzzleSize*1.4, 'rgba(255,80,0,0.9)', 24, 0, 0, 0.7));
+                } else if (weapon.id === 'ANGELIC_RIFLE' || weapon.effect === 'ANGELIC') {
+                    // gold glowy flashes
+                    for (let i=0;i<6;i++) particles.push(new Particle(mx + (Math.random()-0.5)*6, my + (Math.random()-0.5)*6, 3 + Math.random()*3, 'gold', 20, Math.random()*Math.PI*2, 1+Math.random()*2, 0.95));
+                    particles.push(new Particle(mx, my, muzzleSize*1.6, 'rgba(255,230,150,0.9)', 28, 0, 0, 0.8));
+                } else {
+                    // a few sparks for general weapons
+                    for (let i=0;i<3;i++) {
+                        const a = angle + (Math.random()-0.5) * 1.2;
+                        particles.push(new Particle(mx + Math.cos(a)*4, my + Math.sin(a)*4, Math.max(1, muzzleSize/4), 'yellow', 12, a, Math.random()*3, 0.8));
+                    }
+                }
+
+                // tiny recoil: move shooter slightly opposite direction and lerp back
+                const recoilStrength = Math.min(12, (weapon.projSize || 6) * 0.8);
+                const recoilX = -Math.cos(angle) * recoilStrength;
+                const recoilY = -Math.sin(angle) * recoilStrength;
+                if (!shooter._recoil) shooter._recoil = {x:0,y:0,ttl:0};
+                shooter._recoil.x += recoilX; shooter._recoil.y += recoilY; shooter._recoil.ttl = 6; // frames
+
+                // apply a small physical impulse for heavier weapons
+                try {
+                    if (!shooter.vx) shooter.vx = 0; if (!shooter.vy) shooter.vy = 0;
+                    const physicalImpulse = (weapon.id === 'RAILGUN' || weapon.id === 'HELLFIRE_LAUNCHER') ? recoilStrength * 0.9 : recoilStrength * 0.4;
+                    shooter.vx += -Math.cos(angle) * physicalImpulse;
+                    shooter.vy += -Math.sin(angle) * physicalImpulse;
+                } catch (e) { /* ignore */ }
+
+            } catch (e) { /* ignore */ }
+        }
+
+        function updateRpgTree() {
+            if (!rpgTree.classList.contains('hidden')) {
+                document.getElementById('rpgSkillPoints').textContent = player.skillPoints;
+                const list = document.getElementById('rpgSkillsList');
+                list.innerHTML = '';
+
+                Object.keys(SKILLS).forEach(key => {
+                    const skill = SKILLS[key];
+                    const currentLevel = playerSkills[key];
+                    const item = document.createElement('div');
+                    item.className = 'rpg-skill-item';
+                    
+                    const canUpgrade = player.skillPoints >= skill.cost && currentLevel < skill.maxLevel;
+                    
+                    item.innerHTML = `
+                        <div class="skill-item">
+                            <h4>${skill.name} (Poziom ${currentLevel}/${skill.maxLevel})</h4>
+                            <p>${skill.desc}</p>
+                            <p>Koszt: ${skill.cost} Punktów. ${currentLevel === skill.maxLevel ? 'MAX' : ''}</p>
+                        </div>
+                        <button data-skill="${key}" ${canUpgrade ? '' : 'disabled'}>Ulepsz</button>
+                    `;
+                    
+                    list.appendChild(item);
+                });
+
+                list.querySelectorAll('button').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const skillKey = e.target.dataset.skill;
+                        const skill = SKILLS[skillKey];
+                        if (player.skillPoints >= skill.cost && playerSkills[skillKey] < skill.maxLevel) {
+                            player.skillPoints -= skill.cost;
+                            playerSkills[skillKey]++;
+                            skill.apply();
+                            playSound('skillUnlock');
+                            displayFeedback(`Ulepszono: ${skill.name}`);
+                            updateRpgTree();
+                            updateUI();
+                        }
+                    });
+                });
+            }
+        }
+
+        // --- Exchange (Kantor) - full implementation ---
+    const EXCHANGE_RATES = {
+            // resource: { toCoins: coinsPerUnit, toSkill: skillPointsPerUnit }
+            wood: { toCoins: 0.5, toSkill: 1 },
+            stone: { toCoins: 1, toSkill: 2 },
+            coal: { toCoins: 2, toSkill: 3 },
+            iron: { toCoins: 3, toSkill: 4 },
+            gold: { toCoins: 5, toSkill: 5 },
+            diamond: { toCoins: 10, toSkill: 6 },
+            angelicCrystal: { toCoins: 15, toSkill: 7 },
+            hellstone: { toCoins: 18, toSkill: 8 }
+        };
+    // If a resource has no direct toSkill rate, we can convert its coin value into skill progress
+    const COINS_PER_SKILL = 100; // e.g. 100 coins == 1 skill point (progress)
+
+        // Helper to format resource keys for display
+        function prettyResourceKey(key) {
+            // simple mapping for nicer names
+            const map = { wood: 'Drewno', stone: 'Kamień', coal: 'Węgiel', iron: 'Żelazo', gold: 'Złoto', diamond: 'Diament', angelicCrystal: 'Kryształ Anielski', hellstone: 'Kamień Piekielny' };
+            return map[key] || key;
+        }
+
+        function updateExchangeMenu() {
+            console.debug('updateExchangeMenu called', { hasPlayer: !!player });
+            const menu = document.getElementById('exchangeMenu');
+            if (!menu) return;
+            const list = document.getElementById('exchangeItemsList');
+            list.innerHTML = '';
+
+            // Only populate if menu visible
+            if (menu.classList.contains('hidden')) return;
+
+            // Show current skill point progress at top
+            const progressWrap = document.createElement('div');
+            progressWrap.style.margin = '8px 0 12px 0';
+            const progress = document.createElement('div');
+            progress.style.height = '12px';
+            progress.style.background = '#052';
+            progress.style.border = '1px solid #0f0';
+            progress.style.borderRadius = '6px';
+            progress.style.overflow = 'hidden';
+            const inner = document.createElement('div');
+            inner.style.height = '100%';
+            inner.style.background = 'linear-gradient(90deg,#7ff,#0f0)';
+            const progValue = Math.min(1, (player && player.skillPointProgress) ? player.skillPointProgress % 1 : 0);
+            inner.style.width = (progValue * 100) + '%';
+            progress.appendChild(inner);
+            const progLabel = document.createElement('div');
+            progLabel.style.fontSize = '12px';
+            progLabel.style.color = '#9f9';
+            progLabel.style.marginTop = '6px';
+            progLabel.textContent = `Postęp do następnego punktu umiejętności: ${(player && player.skillPointProgress) ? player.skillPointProgress.toFixed(2) : '0.00'}`;
+            progressWrap.appendChild(progress);
+            progressWrap.appendChild(progLabel);
+            list.appendChild(progressWrap);
+
+            Object.keys(EXCHANGE_RATES).forEach(resource => {
+                const rate = EXCHANGE_RATES[resource];
+                const playerAmount = player ? (player.inventory[resource] || 0) : 0;
+
+                const row = document.createElement('div');
+                row.style.display = 'flex';
+                row.style.justifyContent = 'space-between';
+                row.style.alignItems = 'center';
+                row.style.padding = '8px';
+                row.style.borderBottom = '1px solid rgba(0,255,0,0.08)';
+
+                const left = document.createElement('div');
+                left.innerHTML = `<strong>${prettyResourceKey(resource)}</strong> — Masz: <span id="amt_${resource}">${playerAmount}</span>`;
+
+                const right = document.createElement('div');
+                right.style.display = 'flex';
+                right.style.gap = '6px';
+                right.style.alignItems = 'center';
+
+                // amount input
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.min = 1;
+                input.max = Math.max(1, playerAmount);
+                input.value = 1;
+                input.style.width = '70px';
+                input.style.padding = '6px';
+                input.style.background = 'rgba(0,0,0,0.6)';
+                input.style.color = '#9f9';
+                input.style.border = '1px solid #0f0';
+
+                // preview box
+                const preview = document.createElement('div');
+                preview.style.minWidth = '140px';
+                preview.style.fontSize = '12px';
+                preview.style.color = '#9f9';
+                function updatePreview() {
+                    const amt = Math.max(0, Math.floor(Number(input.value) || 0));
+                    const coins = amt * (rate.toCoins || 0);
+                    let sp = amt * (rate.toSkill || 0);
+                    if ((rate.toSkill || 0) <= 0 && (rate.toCoins || 0) > 0) {
+                        // fallback: convert coin value into skill progress
+                        sp = coins / COINS_PER_SKILL;
+                    }
+                    preview.textContent = `${coins} monet, ${sp.toFixed(2)} pkt.`;
+                }
+                input.addEventListener('input', updatePreview);
+                updatePreview();
+
+                const coinsBtn = document.createElement('button');
+                coinsBtn.textContent = `Wymień -> monety`;
+                coinsBtn.disabled = playerAmount < 1;
+                coinsBtn.addEventListener('click', () => {
+                    const amt = Math.max(1, Math.floor(Number(input.value) || 0));
+                    performExchange(resource, 'coins', amt);
+                });
+
+                const skillBtn = document.createElement('button');
+                skillBtn.textContent = `Wymień -> pkt`;
+                skillBtn.disabled = ((rate.toSkill || 0) <= 0 && (rate.toCoins || 0) <= 0) || playerAmount < 1;
+                skillBtn.addEventListener('click', () => {
+                    const amt = Math.max(1, Math.floor(Number(input.value) || 0));
+                    performExchange(resource, 'skill', amt);
+                });
+
+                const maxBtn = document.createElement('button');
+                maxBtn.textContent = `Wszystko`;
+                maxBtn.disabled = playerAmount < 1;
+                maxBtn.addEventListener('click', () => performExchange(resource, 'coins', playerAmount));
+
+                right.appendChild(input);
+                right.appendChild(preview);
+                right.appendChild(coinsBtn);
+                right.appendChild(skillBtn);
+                right.appendChild(maxBtn);
+
+                row.appendChild(left);
+                row.appendChild(right);
+
+                list.appendChild(row);
+            });
+        }
+
+        function performExchange(resource, to, amount) {
+            console.debug('performExchange', { resource, to, amount });
+            if (!player) { displayFeedback('Brak gracza'); return; }
+            amount = Math.max(0, Math.floor(Number(amount) || 0));
+            if (amount <= 0) { displayFeedback('Podaj poprawną ilość.'); return; }
+
+            const have = player.inventory[resource] || 0;
+            const take = Math.min(have, amount);
+            if (take <= 0) { displayFeedback('Brak zasobów.'); return; }
+
+            const rate = EXCHANGE_RATES[resource];
+            if (!rate) { displayFeedback('Nie można wymienić tego zasobu.'); return; }
+
+            // Deduct resources
+            player.inventory[resource] -= take;
+
+            if (to === 'coins') {
+                const coins = take * (rate.toCoins || 0);
+                player.coins = (player.coins || 0) + coins;
+                displayFeedback(`Wymieniono ${take} ${prettyResourceKey(resource)} na ${coins} monet.`);
+                playSound('purchase');
+            } else if (to === 'skill') {
+                let sp = take * (rate.toSkill || 0);
+                if ((rate.toSkill || 0) <= 0 && (rate.toCoins || 0) > 0) {
+                    const coins = take * (rate.toCoins || 0);
+                    sp = coins / COINS_PER_SKILL;
+                }
+                player.skillPointProgress = (player.skillPointProgress || 0) + sp;
+                const gained = Math.floor(player.skillPointProgress);
+                if (gained > 0) {
+                    player.skillPoints = (player.skillPoints || 0) + gained;
+                    player.skillPointProgress -= gained;
+                    playSound('skillUnlock');
+                }
+                displayFeedback(`Wymieniono ${take} ${prettyResourceKey(resource)}. Postęp: ${player.skillPointProgress.toFixed(2)}.`);
+            }
+
+            updateUI();
+            // Refresh menu to reflect new counts and progress
+            try { updateExchangeMenu(); } catch (e) { console.warn('updateExchangeMenu failed after exchange', e); }
+        }
+        
+        function updateShop() {
+             if (!shop.classList.contains('hidden')) {
+                document.getElementById('shopCoinsDisplay').textContent = player.coins;
+                const list = document.getElementById('shopItemsList');
+                list.innerHTML = '';
+
+                Object.keys(WEAPONS).filter(key => WEAPONS[key].price > 0).forEach(key => {
+                    const weapon = WEAPONS[key];
+                    const isOwned = player.weapons.some(w => w.id === weapon.id);
+                    const canBuy = player.coins >= weapon.price && !isOwned;
+                    
+                    const item = document.createElement('div');
+                    item.className = `shop-item ${isOwned ? 'owned' : ''}`;
+                    
+                    item.innerHTML = `
+                        <div class="weapon-info">
+                            <h4>${weapon.name}</h4>
+                            <p>Obrażenia: ${weapon.damage}, Szybkostrzelność: ${weapon.fireRate}, Typ: ${weapon.type}</p>
+                            <p>Cena: ${weapon.price} monet</p>
+                        </div>
+                        <button data-weapon-id="${key}" ${canBuy ? '' : 'disabled'}>${isOwned ? 'Posiadane' : 'Kup'}</button>
+                    `;
+                    
+                    list.appendChild(item);
+                });
+
+                list.querySelectorAll('button').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const weaponId = e.target.dataset.weaponId;
+                        const weapon = WEAPONS[weaponId];
+                        const isOwned = player.weapons.some(w => w.id === weapon.id);
+                        
+                        if (!isOwned && player.coins >= weapon.price) {
+                            player.coins -= weapon.price;
+
+                            // Dodawanie obiektu broni/narz19dzia do gracza - klon definicji broni
+                            player.weapons.push(Object.assign({}, weapon));
+
+                            playSound('purchase');
+                            displayFeedback(`Zakupiono: ${weapon.name}`);
+                            updateShop();
+                            updateUI();
+                        }
+                    });
+                });
+            }
+        }
+
+        function updateCraftingMenu() {
+             if (!craftingMenu.classList.contains('hidden')) {
+                // Aktualizacja zasobów
+                document.getElementById('craftingWood').textContent = player.inventory.wood;
+                document.getElementById('craftingStone').textContent = player.inventory.stone;
+                document.getElementById('craftingIron').textContent = player.inventory.iron;
+                document.getElementById('craftingGold').textContent = player.inventory.gold;
+                document.getElementById('craftingDiamond').textContent = player.inventory.diamond;
+
+                const list = document.getElementById('craftingItemsList');
+                list.innerHTML = '';
+
+                Object.keys(CRAFTING_RECIPES).forEach(key => {
+                    const recipe = CRAFTING_RECIPES[key];
+                    
+                    let isOwned = false;
+                    if (recipe.type === 'WEAPON' || recipe.type === 'TOOL') {
+                        isOwned = player.weapons.some(w => w.id === recipe.id);
+                    }
+
+                    let canCraft = true;
+                    let costText = '';
+                    
+                    Object.keys(recipe.cost).forEach(resource => {
+                        const required = recipe.cost[resource];
+                        if (player.inventory[resource] < required) {
+                            canCraft = false;
+                        }
+                        costText += `${required} ${resource}, `;
+                    });
+                    costText = costText.slice(0, -2); // Usuń ostatni przecinek
+
+                    const item = document.createElement('div');
+                    item.className = `crafting-item ${isOwned ? 'owned' : ''}`;
+                    
+                    item.innerHTML = `
+                        <div class="item-info">
+                            <h4>${recipe.name} (${recipe.result.amount}x)</h4>
+                            <p>Wymagane: ${costText}</p>
+                        </div>
+                        <button data-recipe-id="${key}" ${canCraft && !isOwned ? '' : 'disabled'}>${isOwned ? 'Posiadane' : 'Craft'}</button>
+                    `;
+                    
+                    list.appendChild(item);
+                });
+
+                list.querySelectorAll('button').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const recipeId = e.target.dataset.recipeId;
+                        const recipe = CRAFTING_RECIPES[recipeId];
+                        
+                        let canCraft = true;
+                        Object.keys(recipe.cost).forEach(resource => {
+                            if (player.inventory[resource] < recipe.cost[resource]) {
+                                canCraft = false;
+                            }
+                        });
+
+                        if (canCraft) {
+                            // Odejmij zasoby
+                            Object.keys(recipe.cost).forEach(resource => {
+                                player.inventory[resource] -= recipe.cost[resource];
+                            });
+
+                            // Dodaj wynik
+                            if (recipe.type === 'WEAPON' || recipe.type === 'TOOL') {
+                                // recipe.result.item may already contain the weapon definition (WEAPONS.*)
+                                let weaponDef = null;
+                                if (recipe.result && recipe.result.item) weaponDef = recipe.result.item;
+                                if (!weaponDef && recipe.id && WEAPONS[recipe.id]) weaponDef = WEAPONS[recipe.id];
+                                if (!weaponDef) weaponDef = Object.values(WEAPONS).find(w => w.id === recipe.id);
+                                if (weaponDef) {
+                                    player.weapons.push(Object.assign({}, weaponDef));
+                                }
+                            } else if (recipe.result && recipe.result.item === 'potion') {
+                                player.inventory.potions += recipe.result.amount;
+                            }
+                            
+                            playSound('craft');
+                            displayFeedback(`Stworzono: ${recipe.name}!`);
+                            updateCraftingMenu();
+                            updateUI();
+                        } else {
+                            displayFeedback(`Brak wymaganych zasobów!`);
+                        }
+                    });
+                });
+            }
+        }
+        
+        function openMenu(menuElement, shouldPause = false) {
+            allMenus.forEach(m => m.classList.add('hidden'));
+            menuElement.classList.remove('hidden');
+            
+            if (menuElement === pauseMenu && shouldPause) {
+                paused = true;
+                stopLoop('minigunFireLoop');
+                stopLoop('laserBeamLoop');
+                stopLoop('flamethrowerLoop');
+                return;
+            }
+            if (menuElement === intro || menuElement === colorSelect) {
+                paused = true;
+            } else {
+                paused = !menuElement.classList.contains('hidden');
+            }
+            
+            // Zapewnienie aktualizacji po otwarciu
+            if (player) {
+                updateUI();
+            }
+            // If opening the Kantor (exchange) populate it
+            if (menuElement === exchangeMenu) {
+                try { updateExchangeMenu(); } catch (e) { console.warn('updateExchangeMenu failed', e); }
+            }
+        }
+
+        function closeAllMenus() {
+            allMenus.forEach(m => m.classList.add('hidden'));
+            paused = false;
+            // Kontynuacja pętli dźwiękowej dla broni ciągłych, jeśli przycisk myszy jest wciśnięty
+            if (player && player.currentWeapon && player.currentWeapon.type === 'CONTINOUS' && isMouseDown) {
+                startLoop(player.currentWeapon.sound);
+            }
+        }
+
+
+        // --- Game Flow ---
+        function initializeGame(playerColor) {
+            // Generowanie wszystkich poziomów
+            // Iteruj wartościami z LEVEL_NAMES (np. 'Ziemia', 'Niebo') zamiast kluczami
+            Object.keys(LEVEL_NAMES).forEach(key => {
+                const level = LEVEL_NAMES[key];
+                mapGenerationAttempts = 0;
+                generateDungeonForLevel(level);
+            });
+            
+            // Ustawienie poziomu początkowego
+            currentLevel = LEVEL_NAMES.EARTH;
+            const spawnData = mapData[currentLevel];
+            // Legacy compact portal placement removed here. The safe functions
+            // placePortalsSafe/placeSinglePortalSafe (and small wrappers) earlier
+            // in the file will handle portal placement to ensure portals never
+            // appear on walls or outside room bounds.
+
+            // Upewnij się, że kamera zna aktualne wymiary świata (po wygenerowaniu map)
+            camera.worldWidth = MAP_WIDTH_TILES * TILE_SIZE;
+            camera.worldHeight = MAP_HEIGHT_TILES * TILE_SIZE;
+
+            // Przycinamy spawn do wnętrza mapy (piksele)
+            const clamped = clampSpawnToMap(playerSpawnX, playerSpawnY);
+
+            // Inicjalizacja gracza (spawn w środku pierwszego pokoju jeśli dostępny)
+            const spawnX = spawnData && spawnData.rooms && spawnData.rooms.length ? (spawnData.rooms[0].x + Math.floor(spawnData.rooms[0].width / 2)) * TILE_SIZE : clamped.x;
+            const spawnY = spawnData && spawnData.rooms && spawnData.rooms.length ? (spawnData.rooms[0].y + Math.floor(spawnData.rooms[0].height / 2)) * TILE_SIZE : clamped.y;
+            player = new Player(spawnX, spawnY, playerColor);
+            player.weapons.push(WEAPONS.IRON_SWORD); // Dodanie miecza
+            player.weapons.push(WEAPONS.AXE); // Dodanie siekiery
+            player.weapons.push(WEAPONS.PICKAXE); // Dodanie kilofa
+
+            // Inicjalizacja compana (jeśli odblokowany w drzewku)
+            if (playerSkills.COMPANION_UNLOCK > 0) {
+                 companion = new Companion(player.x, player.y);
+            }
+            
+            // Wypełnienie wrogów
+            populateEnemiesInRoomsForLevel(currentLevel, spawnData.rooms);
+
+            // Aktualizacja widoku kamery
+            camera.update(player.x, player.y);
+
+            score = 0;
+            gameLevel = 1;
+            
+            // Uruchomienie muzyki
+            if (soundEnabled) {
+                try {
+                    const p = backgroundMusic.play();
+                    if (p && p.catch) p.catch(e => console.warn("Błąd odtwarzania muzyki:", e && e.name ? e.name : e));
+                } catch (e) {
+                    console.warn("Błąd odtwarzania muzyki:", e && e.name ? e.name : e);
+                }
+            }
+
+            updateUI();
+            closeAllMenus();
+            UI.classList.remove('hidden');
+
+            lastUpdateTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function changeLevel(destinationLevel) {
+            playSound('portal');
+
+            // Zatrzymanie pętli dźwiękowych broni
+            stopLoop('minigunFireLoop');
+            stopLoop('laserBeamLoop');
+            stopLoop('flamethrowerLoop');
+
+            // remember previous level so we can find the return portal in the destination map
+            const previousLevel = currentLevel;
+            currentLevel = destinationLevel;
+            const currentMapData = mapData[currentLevel] || { map: [], rooms: [], portals: [], allEnemiesDefeated: false };
+
+            // Upewnij się, że kamera odpowiada rozmiarom mapy
+            camera.worldWidth = MAP_WIDTH_TILES * TILE_SIZE;
+            camera.worldHeight = MAP_HEIGHT_TILES * TILE_SIZE;
+
+            // Jeśli mapy docelowej jeszcze nie wygenerowano, wygeneruj ją teraz
+            if (!currentMapData || !currentMapData.rooms || currentMapData.rooms.length === 0) {
+                generateDungeonForLevel(currentLevel);
+            }
+
+            // Odśwież referencję po ewentualnej generacji
+            const refreshedMapData = mapData[currentLevel] || currentMapData;
+
+            // Znalezienie portalu powrotnego w docelowej mapie (portal który prowadzi do poprzedniego poziomu)
+            let spawnPortal = refreshedMapData.portals.find(p => p.destinationLevel === previousLevel);
+
+            // Jeśli nie znaleziono portalu po destinationLevel, spróbuj dopasować po typie portalu (fallback)
+            if (!spawnPortal) {
+                const wantedType = (previousLevel === LEVEL_NAMES.EARTH) ? TILE_TYPE.PORTAL_EARTH
+                    : (previousLevel === LEVEL_NAMES.HEAVEN) ? TILE_TYPE.PORTAL_HEAVEN
+                    : (previousLevel === LEVEL_NAMES.HELL) ? TILE_TYPE.PORTAL_HELL
+                    : (previousLevel === LEVEL_NAMES.CAVE) ? TILE_TYPE.PORTAL_CAVE
+                    : null;
+
+                if (wantedType !== null) {
+                    spawnPortal = refreshedMapData.portals.find(p => p.type === wantedType);
+                }
+            }
+
+            if (spawnPortal) {
+                try {
+                    console.log('changeLevel: found spawnPortal', { spawnPortal });
+                    const px = spawnPortal.x + spawnPortal.width / 2;
+                    const py = spawnPortal.y + spawnPortal.height / 2;
+
+                    // Try to place player on the portal center, but ensure it's a FLOOR tile.
+                    const tileCenterX = Math.floor(px / TILE_SIZE);
+                    const tileCenterY = Math.floor(py / TILE_SIZE);
+
+                    function isFloorAt(tx, ty) {
+                        return refreshedMapData.map[ty] && refreshedMapData.map[ty][tx] === TILE_TYPE.FLOOR;
+                    }
+
+                    // Spiral search for nearest FLOOR tile up to radius 6
+                    function findNearestFloor(tx0, ty0, maxRadius = 6) {
+                        if (isFloorAt(tx0, ty0)) return { tx: tx0, ty: ty0 };
+                        for (let r = 1; r <= maxRadius; r++) {
+                            for (let dx = -r; dx <= r; dx++) {
+                                for (let dy of [-r, r]) {
+                                    const tx = tx0 + dx;
+                                    const ty = ty0 + dy;
+                                    if (isFloorAt(tx, ty)) return { tx, ty };
+                                }
+                            }
+                            for (let dy = -r + 1; dy <= r - 1; dy++) {
+                                for (let dx of [-r, r]) {
+                                    const tx = tx0 + dx;
+                                    const ty = ty0 + dy;
+                                    if (isFloorAt(tx, ty)) return { tx, ty };
+                                }
+                            }
+                        }
+                        return null;
+                    }
+
+                    const found = findNearestFloor(tileCenterX, tileCenterY, 6);
+                    if (found) {
+                        const px2 = (found.tx + 0.5) * TILE_SIZE;
+                        const py2 = (found.ty + 0.5) * TILE_SIZE;
+                        const cl = clampSpawnToMap(px2, py2);
+                        player.x = cl.x; player.y = cl.y;
+                        console.log('changeLevel: teleporting to nearest FLOOR', { found, cl });
+                    } else {
+                        // fallback to original center but clamped
+                        const cl = clampSpawnToMap(px, py);
+                        player.x = cl.x; player.y = cl.y;
+                        console.warn('changeLevel: could not find nearby FLOOR, placing at portal center (clamped)', { px, py, cl });
+                    }
+                } catch (e) { console.warn('changeLevel: failed to place at spawnPortal', e); }
+            } else if (currentMapData && currentMapData.rooms && currentMapData.rooms.length) {
+                // Awaryjny respawn w pierwszym pokoju (jeśli nie ma portalu)
+                const px = (currentMapData.rooms[0].x + currentMapData.rooms[0].width / 2) * TILE_SIZE;
+                const py = (currentMapData.rooms[0].y + currentMapData.rooms[0].height / 2) * TILE_SIZE;
+                const cl = clampSpawnToMap(px, py);
+                player.x = cl.x; player.y = cl.y;
+            } else {
+                const cl = clampSpawnToMap(player.x, player.y);
+                player.x = cl.x; player.y = cl.y;
+            }
+
+            // Oczyszczenie/przygotowanie mapy
+            enemies = [];
+            projectiles = [];
+            powerUps = [];
+            particles = [];
+            
+            // Wypełnienie wrogów, jeśli nie są pokonani
+            if (!currentMapData.allEnemiesDefeated) {
+                populateEnemiesInRoomsForLevel(currentLevel, currentMapData.rooms);
+            } else {
+                displayFeedback(`Poziom ${currentLevel} został już oczyszczony!`);
+            }
+            
+            camera.update(player.x, player.y);
+            updateUI();
+        }
+
+        function gameLoop(currentTime) {
+            const deltaTime = (currentTime - lastUpdateTime) / 1000;
+            lastUpdateTime = currentTime;
+
+            if (!paused && player && !player.isDead) {
+                // --- Update Logic ---
+                player.update(deltaTime);
+                if (companion) companion.update(deltaTime);
+
+                enemies.forEach(e => e.update(deltaTime));
+                projectiles.forEach(p => p.update(deltaTime));
+                particles.forEach(p => p.update(deltaTime));
+                resourceEffects.forEach(r => r.update(deltaTime));
+                powerUps.forEach(p => p.update(deltaTime));
+
+                // Filtracja martwych/nieaktywnych
+                enemies = enemies.filter(e => !e.isDead);
+                projectiles = projectiles.filter(p => !p.isDead);
+                particles = particles.filter(p => !p.isDead);
+                resourceEffects = resourceEffects.filter(r => !r.isDead);
+                powerUps = powerUps.filter(p => !p.isDead);
+                
+                // --- Render Logic ---
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                drawMap();
+
+                // Rysowanie PowerUps, Compana, Gracza, Wrogów, Pocisków, Cząsteczek
+                powerUps.forEach(p => p.draw());
+                if (companion) companion.draw();
+                player.draw();
+                enemies.forEach(e => e.draw());
+                projectiles.forEach(p => p.draw());
+                resourceEffects.forEach(r => r.draw());
+                particles.forEach(p => p.draw());
+                // Debug: periodically log score to console
+                try {
+                    scoreLogTimer += deltaTime;
+                    if (scoreLogTimer >= 1.0) {
+                        scoreLogTimer = 0;
+                        console.log('DEBUG current score:', score);
+                    }
+                } catch (e) { /* ignore */ }
+                
+                // Sprawdzenie, czy wszystkie wygenerowane poziomy są wyczyszczone.
+                // We only consider levels that have been generated (rooms.length > 0).
+                let allCleared = true;
+                Object.keys(LEVEL_NAMES).forEach(key => {
+                    const level = LEVEL_NAMES[key];
+                    const levelData = mapData[level];
+                    if (!levelData || !levelData.rooms || levelData.rooms.length === 0) {
+                        // Skip levels that haven't been generated yet
+                        return;
+                    }
+
+                    // Prefer the aggregated flag if it's been set during gameplay
+                    if (levelData.allEnemiesDefeated === true) return;
+
+                    // Otherwise fall back to checking rooms' cleared state
+                    if (levelData.rooms.some(r => !r.cleared)) {
+                        allCleared = false;
+                    }
+                });
+
+                if (allCleared) {
+                    winGame();
+                }
+
+                updateUI();
+            } else if (paused && !mapOverlay.classList.contains('hidden')) {
+                // Rysowanie tylko mapy, jeśli jest otwarta
+                drawMiniMap();
+            } else if (player && player.isDead) {
+                // Koniec gry, zatrzymanie pętli
+                return;
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+        
+        function gameOver() {
+            paused = true;
+            if (backgroundMusic && typeof backgroundMusic.pause === 'function') {
+                try { backgroundMusic.pause(); } catch (e) { /* ignore */ }
+            } else if (sounds['backgroundMusic'] && sounds['backgroundMusic'].audio) {
+                try { sounds['backgroundMusic'].audio.pause(); } catch (e) { /* ignore */ }
+            }
+            
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalKills').textContent = player.kills;
+            document.getElementById('finalDamage').textContent = Math.floor(player.totalDamageDealt);
+            document.getElementById('finalDistance').textContent = Math.floor(player.totalDistance);
+            openMenu(gameOverScene);
+        }
+
+        function winGame() {
+            paused = true;
+            if (backgroundMusic && typeof backgroundMusic.pause === 'function') {
+                try { backgroundMusic.pause(); } catch (e) { /* ignore */ }
+            } else if (sounds['backgroundMusic'] && sounds['backgroundMusic'].audio) {
+                try { sounds['backgroundMusic'].audio.pause(); } catch (e) { /* ignore */ }
+            }
+            
+            document.getElementById('winScore').textContent = score;
+            document.getElementById('winKills').textContent = player.kills;
+            document.getElementById('winDamage').textContent = Math.floor(player.totalDamageDealt);
+            document.getElementById('winDistance').textContent = Math.floor(player.totalDistance);
+            openMenu(winScene);
+        }
+
+        function startGame(color) {
+            initializeGame(color);
+        }
+
+        function fullReset() {
+             window.location.reload(); // Najłatwiejszy sposób na pełny reset stanu gry w JS
+        }
+        
+        // --- Event Listeners ---
+        document.getElementById('startButton').addEventListener('click', () => {
+            openMenu(colorSelect);
+        });
+        document.getElementById('chooseBlue').addEventListener('click', () => startGame('blue'));
+        document.getElementById('chooseRed').addEventListener('click', () => startGame('red'));
+        document.getElementById('chooseGreen').addEventListener('click', () => startGame('rgb(31, 100, 31)'));
+        document.getElementById('choosePink').addEventListener('click', () => startGame('rgb(255, 0, 255)'));
+        document.getElementById('chooseYellow').addEventListener('click', () => startGame('rgb(212, 255, 0)'));
+        document.getElementById('chooseOrange').addEventListener('click', () => startGame('rgba(226, 113, 7, 0.978)'));
+
+
+        document.getElementById('chooseCyan').addEventListener('click', () => startGame('rgb(0, 221, 255)'));
+        document.getElementById('chooseWhite').addEventListener('click', () => startGame('rgb(255, 255, 255)'));
+        document.getElementById('choosePurple').addEventListener('click', () => startGame('rgb(187, 0, 255);'));
+
+
+
+
+        document.getElementById('resumeButton').addEventListener('click', closeAllMenus);
+        document.getElementById('rpgTreeButton').addEventListener('click', () => openMenu(rpgTree));
+        document.getElementById('shopButton').addEventListener('click', () => openMenu(shop));
+        document.getElementById('mapButton').addEventListener('click', () => openMenu(mapOverlay));
+        document.getElementById('craftingButton').addEventListener('click', () => openMenu(craftingMenu));
+        document.querySelectorAll('.close-menu-btn').forEach(btn => btn.addEventListener('click', closeAllMenus));
+    const exchConfirm = document.getElementById('exchangeConfirmBtn');
+    if (exchConfirm) exchConfirm.addEventListener('click', () => { playSound('purchase'); closeAllMenus(); });
+    const debugOpenK = document.getElementById('openKantorDebug');
+    if (debugOpenK) debugOpenK.addEventListener('click', () => { openMenu(exchangeMenu, true); updateExchangeMenu(); });
+        
+        document.getElementById("soundToggleButton").addEventListener("click", toggleSound);
+        document.getElementById("soundToggleButtonPause").addEventListener("click", toggleSound);
+        
+        document.getElementById("restartButtonPause").addEventListener("click", fullReset);
+        document.getElementById("restartButtonOver").addEventListener("click", fullReset);
+        document.getElementById("playAgainButton").addEventListener("click", fullReset);
+        
+        // Init
+        openMenu(intro);
+
+    </script>
+</body>
+</html>
